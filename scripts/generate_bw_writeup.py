@@ -286,7 +286,17 @@ def main() -> None:
   .subtitle {{
     color: #444444;
     font-style: italic;
+    margin: 0 0 10px 0;
+  }}
+  .meta-links {{
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
     margin: 0 0 32px 0;
+  }}
+  .meta-links a {{
+    color: #111111;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }}
   h2 {{
     font-size: 18px;
@@ -361,6 +371,7 @@ def main() -> None:
 <main>
   <h1>Being &amp; Nothingness: Gaze, Backchannels, and Binding Votes in an LLM Assembly</h1>
   <p class="subtitle">A 15-simulation study of what happens to echo-chamber cliques when an outside observer singles one out, while agents can whisper off-stage and vote on the record.</p>
+  <p class="meta-links"><a href="https://github.com/evancoons22/being-and-nothingness" target="_blank" rel="noopener noreferrer">github.com/evancoons22/being-and-nothingness</a></p>
 
   <h2>The Question</h2>
   <p>
