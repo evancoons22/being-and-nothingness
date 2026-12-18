@@ -17,11 +17,15 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import httpx
 from dotenv import load_dotenv
 
+_SYSTEM_ENV_PATH = Path("/etc/being-and-nothingness/being-and-nothingness.env")
+if _SYSTEM_ENV_PATH.is_file():
+    load_dotenv(_SYSTEM_ENV_PATH)
 load_dotenv()
 
 # Approximate USD pricing per 1M tokens (input, output).

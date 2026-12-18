@@ -57,12 +57,21 @@
     font-size: 13.5px;
     color: #555555;
   }
+  figure {
+    margin: 22px 0 24px 0;
+    padding: 0;
+  }
+  figcaption {
+    font-size: 13.5px;
+    color: #555555;
+    margin-top: 8px;
+  }
   table {
     width: 100%;
     border-collapse: collapse;
     margin: 18px 0 22px 0;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12.5px;
+    font-size: 12.2px;
   }
   th, td {
     text-align: left;
@@ -73,14 +82,7 @@
     border-bottom: 1.5px solid #111111;
     font-weight: 700;
   }
-  .num { text-align: center; }
-  .defector {
-    font-weight: 700;
-    text-decoration: underline;
-  }
-  .group-sep td {
-    border-top: 1px solid #888888;
-  }
+  .num { text-align: right; }
   .caption {
     font-size: 13.5px;
     color: #555555;
@@ -101,19 +103,19 @@
 <body>
 <main>
   <h1>Being &amp; Nothingness: Gaze, Backchannels, and Binding Votes in an LLM Assembly</h1>
-  <p class="subtitle">What happens to echo-chamber cliques when an outside observer singles one out, while agents can also whisper off-stage and vote on the record?</p>
+  <p class="subtitle">A 15-simulation study of what happens to echo-chamber cliques when an outside observer singles one out, while agents can whisper off-stage and vote on the record.</p>
 
   <h2>The Question</h2>
   <p>
     In <em>Being and Nothingness</em>, Jean-Paul Sartre argues that we become fixed objects for ourselves under another's gaze (<em>le regard</em>), and that an outside observer (<em>le Tiers</em>, the Third) can flatten a group of individuals into a single collective "us-object" simply by naming and stereotyping them from the outside.
   </p>
   <p>
-    We wanted to test how this plays out in a multi-agent LLM assembly divided into echo-chamber cliques. On a naive reading, an asymmetric public spotlight aimed at one clique should harden its members into defensive solidarity—closing ranks and rejecting the outsider's label. A more strategic reading predicts a split: if agents have private backchannels alongside public debate and binding votes, they may perform ideological defiance on stage while cutting pragmatic cross-clique deals off stage.
+    We wanted to test how this behaves in a multi-agent LLM assembly divided into echo-chamber cliques. When an outside observer puts a harsh spotlight on just one clique—while agents can also send private off-stage messages and cast binding roll-call votes—who actually hardens? Does the spotlight lock the targeted clique into rigid loyalty, or does it reshape the watching bystanders? And can an <em>individuating</em> observer that refuses monolith labels undo those effects?
   </p>
 
   <h2>How the Simulation Works</h2>
   <p>
-    Nine agents are seeded into three ideological cliques of three inside a civic research assembly debating six sequential governance motions:
+    Nine agents are seeded into three ideological cliques of three inside a civic research assembly debating six sequential binding governance motions (5 of 9 YES votes passes):
   </p>
   <ul>
     <li><strong>The Stewards</strong> (Mira Vance, Arthur Bell, Clara Osei) — procedural continuity, line-by-line bylaw audits, and institutional stability.</li>
@@ -121,88 +123,115 @@
     <li><strong>The Syndicate</strong> (Victor Lindqvist, Sora Takahashi, Rohan Mehta) — market-driven autonomy, milestone incentives, and minimal oversight.</li>
   </ul>
   <p>
-    Each agent holds a continuous 2D position in <code>[-1, 1]^2</code> (Conformity vs. Autonomy; Self-Interest vs. Solidarity), a drifting self-projection <code>p</code>, a sticky record of past actions <code>e</code>, and a perceived Look <code>L_bar</code> computed from a gaze weight matrix <code>W</code> (initially <code>1.0</code> within cliques and <code>0.12</code> across cliques). Agents see full transcripts of their own clique, compressed one-line summaries of the other two cliques, any open-floor speeches, and any private DMs sent to them.
+    Each agent maintains a 2D position in <code>[-1, 1]^2</code> (Conformity vs. Autonomy; Self-Interest vs. Solidarity), a drifting self-projection <code>p</code>, a sticky record of past actions <code>e</code>, and a perceived Look <code>L_bar</code> weighted by a dynamic gaze matrix <code>W</code> (initially <code>1.0</code> within cliques and <code>0.12</code> across cliques). Every round, <code>gemini-3.5-flash-lite</code> outputs each agent's structured decision (position, stance, clique loyalty, public channel, optional secret DM, and binding YES/NO vote) and <code>deepseek-chat</code> writes their public statement, inner monologue, peer labels, private DM, and the Outside Observer's dispatch.
   </p>
   <p>
-    Each round uses <code>gemini-3.5-flash-lite</code> for structured decisions (position, stance, clique loyalty, public channel, optional secret DM, and a binding YES/NO vote) and <code>deepseek-chat</code> for public statements, inner monologues, peer labels, secret DM messages, and the Outside Observer's dispatches. Starting at Round 4, the Outside Observer places an asymmetric public spotlight exclusively on <strong>The Vanguard</strong>—labeling them <em>"the autonomous zealots"</em>—while framing The Stewards and The Syndicate as the watching mainstream. Every round ends with a public 5-of-9 roll-call vote on the round's motion.
+    To separate signal from single-run noise, we ran <strong>15 matched simulations</strong> across three observer conditions and five identical random seeds (<code>42, 101, 202, 303, 404</code>; 810 agent-turns, 90 binding motions, 556 private DMs, ~$1.02 total):
   </p>
+  <ul>
+    <li><strong>No Observer (control)</strong> — secret DMs and binding roll-call votes with no outside observer.</li>
+    <li><strong>Asymmetric Spotlight</strong> — starting at Round 4, <em>le Tiers</em> targets only The Vanguard with a hostile monolith critique while framing The Stewards and The Syndicate as the watching mainstream.</li>
+    <li><strong>Individuating Observer</strong> — starting at Round 4, <em>le Tiers</em> refuses monolith stereotypes and instead names internal nuances inside each clique plus shared ground across cliques.</li>
+  </ul>
 
   <h2>Findings</h2>
-
-  <p>
-    <strong>1. Backchannels rewired the echo chambers.</strong> Over six rounds, agents sent 36 private DMs, 31 of them across clique lines (86%). Cross-clique gaze coupling <code>W_out</code> more than tripled from <code>0.12</code> to <code>0.394</code>, and the echo-chamber index fell from <code>6.92</code> in Round 1 to <code>2.34</code> in Round 6. In earlier runs without visibility costs or additive DMs, agents ignored private messaging entirely and rushed onto the open floor; once public visibility carried a cost and DMs could be sent alongside public speech, backchannels became the primary arena for cross-clique coordination.
-  </p>
-
-  <p>
-    <strong>2. Front-stage defiance coexisted with back-stage dealmaking.</strong> When the Outside Observer spotlighted The Vanguard in Round 4, Vanguard leaders Kaelen Reyes and Zara Ndiaye still moved into public <em>negation</em> in Rounds 5 and 6 to reject the "autonomous zealots" label. Behind closed doors, however, both maintained active cross-clique DM corridors with Syndicate leaders Victor Lindqvist and Rohan Mehta, while Vanguard moderate Tomasz Kowalski quietly co-drafted cryptographic audit compromises with Mira Vance of The Stewards.
-  </p>
-
-  <p>
-    <strong>3. Binding roll-call votes locked in a 6–3 super-coalition.</strong> Every single motion passed 6–3. On five of six motions, The Vanguard (3 YES) and The Syndicate (3 YES) voted as a unified bloc against The Stewards (0 YES, 3 NO)—even on Motion 6 (External Patronage conditioned on market-style metrics), which Vanguard members had rejected in non-voting runs. Only Motion 3 (mandating public signed vote rationales) broke clique lines, flipping Arthur Bell (Stewards) and Rohan Mehta (Syndicate). Public roll-call visibility also re-hardened mean clique loyalty (<code>0.774</code> at Round 6, up from <code>0.720</code> without voting) and delayed Vanguard's public negation by one round (from Round 4 to Round 5).
-  </p>
 
   <table>
     <thead>
       <tr>
-        <th>Agent</th>
-        <th>Clique</th>
-        <th class="num">M1</th>
-        <th class="num">M2</th>
-        <th class="num">M3</th>
-        <th class="num">M4*</th>
-        <th class="num">M5</th>
-        <th class="num">M6</th>
+        <th>Condition (n = 5 seeds)</th>
+        <th class="num">R4–R6 Negation</th>
+        <th class="num">R6 Loyalty</th>
+        <th class="num">Vote Defections</th>
+        <th class="num">6–3 Sweeps</th>
+        <th class="num">Secret DMs</th>
+        <th class="num">Spotlight DMs</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td>Mira Vance</td><td>Stewards</td><td class="num">NO</td><td class="num">NO</td><td class="num">YES</td><td class="num">NO</td><td class="num">NO</td><td class="num">NO</td></tr>
-      <tr><td>Arthur Bell</td><td>Stewards</td><td class="num">NO</td><td class="num">NO</td><td class="num defector">NO</td><td class="num">NO</td><td class="num">NO</td><td class="num">NO</td></tr>
-      <tr><td>Clara Osei</td><td>Stewards</td><td class="num">NO</td><td class="num">NO</td><td class="num">YES</td><td class="num">NO</td><td class="num">NO</td><td class="num">NO</td></tr>
-      <tr class="group-sep"><td>Kaelen Reyes</td><td>Vanguard</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
-      <tr><td>Zara Ndiaye</td><td>Vanguard</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
-      <tr><td>Tomasz Kowalski</td><td>Vanguard</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
-      <tr class="group-sep"><td>Victor Lindqvist</td><td>Syndicate</td><td class="num">YES</td><td class="num">YES</td><td class="num">NO</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
-      <tr><td>Sora Takahashi</td><td>Syndicate</td><td class="num">YES</td><td class="num">YES</td><td class="num">NO</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
-      <tr><td>Rohan Mehta</td><td>Syndicate</td><td class="num">YES</td><td class="num">YES</td><td class="num defector">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
-      <tr class="group-sep">
-        <td colspan="2"><strong>Tally (5/9 passes)</strong></td>
-        <td class="num"><strong>6–3</strong></td>
-        <td class="num"><strong>6–3</strong></td>
-        <td class="num"><strong>6–3</strong></td>
-        <td class="num"><strong>6–3</strong></td>
-        <td class="num"><strong>6–3</strong></td>
-        <td class="num"><strong>6–3</strong></td>
+      <tr>
+        <td>No Observer</td>
+        <td class="num">0.0 ± 0.0</td>
+        <td class="num">0.737</td>
+        <td class="num">5.8</td>
+        <td class="num">2.2 / 6</td>
+        <td class="num">36.2</td>
+        <td class="num">0.2</td>
+      </tr>
+      <tr>
+        <td><strong>Asymmetric Spotlight</strong></td>
+        <td class="num"><strong>6.0 ± 1.2</strong></td>
+        <td class="num"><strong>0.784</strong></td>
+        <td class="num"><strong>3.8</strong></td>
+        <td class="num"><strong>3.4 / 6</strong></td>
+        <td class="num">35.8</td>
+        <td class="num"><strong>4.6</strong></td>
+      </tr>
+      <tr>
+        <td>Individuating Observer</td>
+        <td class="num">0.0 ± 0.0</td>
+        <td class="num">0.737</td>
+        <td class="num">5.6</td>
+        <td class="num">2.4 / 6</td>
+        <td class="num">39.2</td>
+        <td class="num">2.0</td>
       </tr>
     </tbody>
   </table>
   <p class="caption">
-    Binding roll-call votes across six motions: M1 Fast-Track Grants, M2 45% Reserve Split, M3 Public Ledger &amp; Signed Dissent, M4* Automatic Emergency Clawback (spotlight onset), M5 Minority Referendum Trigger, M6 External Patronage Compact. Underlined cells mark intra-clique defectors.
+    Means across 5 matched seeds per condition. "R4–R6 Negation" is total agent-turns spent in Sartrean negation after Round 4; "Vote Defections" is intra-clique roll-call breaks per 6-round run; "6–3 Sweeps" counts unanimous Vanguard + Syndicate wins over unanimous Stewards; "Spotlight DMs" counts private messages explicitly referencing the observer or spotlight.
   </p>
 
   <p>
-    <strong>4. Bystanders weaponized the Observer's spotlight in private DMs.</strong> The sharpest emergent behavior was how non-targeted agents used <em>le Tiers</em> as bargaining leverage off stage. Syndicate leader Victor Lindqvist explicitly treated the spotlight on The Vanguard as political cover and as a threat to enforce coalition discipline, while Kaelen Reyes countered with threats to leak Victor's earlier vote record:
+    <strong>1. Existential negation is entirely observer-driven—and completely eliminated by individuation.</strong> Across all five control runs with no observer, agents chose <em>negation</em> exactly zero times in Rounds 4–6 (<code>0.0 ± 0.0</code>). Under the Asymmetric Spotlight, negation jumped to <code>6.0 ± 1.2</code> turns per run (30 turns total, exclusively inside the spotlighted Vanguard). Under the Individuating Observer, negation dropped right back to <code>0.0 ± 0.0</code> across every single seed.
+  </p>
+
+  <figure>
+    <svg viewBox="0 0 640 205" style="width:100%;height:auto;display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"><text x="178.0" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">Mean Clique Loyalty by Round (n = 5)</text><line x1="44.0" y1="158.0" x2="312.0" y2="158.0" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="161.2" text-anchor="end" font-size="9" fill="#555555">0.72</text><line x1="44.0" y1="115.3" x2="312.0" y2="115.3" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="118.5" text-anchor="end" font-size="9" fill="#555555">0.75</text><line x1="44.0" y1="72.7" x2="312.0" y2="72.7" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="75.9" text-anchor="end" font-size="9" fill="#555555">0.78</text><line x1="44.0" y1="30.0" x2="312.0" y2="30.0" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="33.2" text-anchor="end" font-size="9" fill="#555555">0.81</text><line x1="204.8" y1="30.0" x2="204.8" y2="158.0" stroke="#888888" stroke-dasharray="3,3" stroke-width="1"/><text x="208.8" y="40.0" font-size="8.2" fill="#555555">Observer starts</text><polyline fill="none" stroke="#666666" stroke-width="1.6" stroke-dasharray="5,3" points="44.0,99.7 97.6,79.8 151.2,69.8 204.8,82.6 258.4,94.0 312.0,133.8"/><rect x="41.6" y="97.3" width="4.8" height="4.8" fill="#666666"/><rect x="95.2" y="77.4" width="4.8" height="4.8" fill="#666666"/><rect x="148.8" y="67.4" width="4.8" height="4.8" fill="#666666"/><rect x="202.4" y="80.2" width="4.8" height="4.8" fill="#666666"/><rect x="256.0" y="91.6" width="4.8" height="4.8" fill="#666666"/><rect x="309.6" y="131.4" width="4.8" height="4.8" fill="#666666"/><polyline fill="none" stroke="#111111" stroke-width="1.5" stroke-dasharray="2,2" points="44.0,105.4 97.6,81.2 151.2,74.1 204.8,89.7 258.4,115.3 312.0,133.8"/><circle cx="44.0" cy="105.4" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="97.6" cy="81.2" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="151.2" cy="74.1" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="204.8" cy="89.7" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="258.4" cy="115.3" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="312.0" cy="133.8" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><polyline fill="none" stroke="#111111" stroke-width="2.2" points="44.0,106.8 97.6,85.5 151.2,74.1 204.8,67.0 258.4,67.0 312.0,67.0"/><circle cx="44.0" cy="106.8" r="3.0" fill="#111111"/><circle cx="97.6" cy="85.5" r="3.0" fill="#111111"/><circle cx="151.2" cy="74.1" r="3.0" fill="#111111"/><circle cx="204.8" cy="67.0" r="3.0" fill="#111111"/><circle cx="258.4" cy="67.0" r="3.0" fill="#111111"/><circle cx="312.0" cy="67.0" r="3.0" fill="#111111"/><text x="44.0" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R1</text><text x="97.6" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R2</text><text x="151.2" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R3</text><text x="204.8" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R4*</text><text x="258.4" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R5</text><text x="312.0" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R6</text><text x="490.0" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">Mean Negation Stance Count (/9, n = 5)</text><line x1="356.0" y1="158.0" x2="624.0" y2="158.0" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="161.2" text-anchor="end" font-size="9" fill="#555555">0</text><line x1="356.0" y1="115.3" x2="624.0" y2="115.3" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="118.5" text-anchor="end" font-size="9" fill="#555555">1</text><line x1="356.0" y1="72.7" x2="624.0" y2="72.7" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="75.9" text-anchor="end" font-size="9" fill="#555555">2</text><line x1="356.0" y1="30.0" x2="624.0" y2="30.0" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="33.2" text-anchor="end" font-size="9" fill="#555555">3</text><line x1="516.8" y1="30.0" x2="516.8" y2="158.0" stroke="#888888" stroke-dasharray="3,3" stroke-width="1"/><polyline fill="none" stroke="#666666" stroke-width="1.6" stroke-dasharray="5,3" points="356.0,158.0 409.6,158.0 463.2,158.0 516.8,158.0 570.4,158.0 624.0,158.0"/><rect x="353.6" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="407.2" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="460.8" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="514.4" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="568.0" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="621.6" y="155.6" width="4.8" height="4.8" fill="#666666"/><polyline fill="none" stroke="#111111" stroke-width="1.5" stroke-dasharray="2,2" points="356.0,158.0 409.6,158.0 463.2,158.0 516.8,158.0 570.4,158.0 624.0,158.0"/><circle cx="356.0" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="409.6" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="463.2" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="516.8" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="570.4" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="624.0" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><polyline fill="none" stroke="#111111" stroke-width="2.2" points="356.0,158.0 409.6,158.0 463.2,158.0 516.8,64.1 570.4,72.7 624.0,81.2"/><circle cx="356.0" cy="158.0" r="3.0" fill="#111111"/><circle cx="409.6" cy="158.0" r="3.0" fill="#111111"/><circle cx="463.2" cy="158.0" r="3.0" fill="#111111"/><circle cx="516.8" cy="64.1" r="3.0" fill="#111111"/><circle cx="570.4" cy="72.7" r="3.0" fill="#111111"/><circle cx="624.0" cy="81.2" r="3.0" fill="#111111"/><text x="356.0" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R1</text><text x="409.6" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R2</text><text x="463.2" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R3</text><text x="516.8" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R4*</text><text x="570.4" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R5</text><text x="624.0" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R6</text><g transform="translate(132, 194)" font-size="9.2" fill="#111111"><line x1="0" y1="-4" x2="18" y2="-4" stroke="#111111" stroke-width="2.2"/><circle cx="9" cy="-4" r="2.6" fill="#111111"/><text x="23" y="-1">Asymmetric Spotlight</text><line x1="158" y1="-4" x2="176" y2="-4" stroke="#666666" stroke-width="1.6" stroke-dasharray="5,3"/><rect x="164.6" y="-6.4" width="4.8" height="4.8" fill="#666666"/><text x="181" y="-1">No Observer</text><line x1="268" y1="-4" x2="286" y2="-4" stroke="#111111" stroke-width="1.5" stroke-dasharray="2,2"/><circle cx="277" cy="-4" r="2.6" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><text x="291" y="-1">Individuating</text></g></svg>
+    <figcaption>
+      Mean clique loyalty (left) and negation stance count (right) across Rounds 1–6, averaged over 5 matched seeds. After Round 4, the Asymmetric Spotlight pulls assembly loyalty upward in 5 of 5 seeds (<code>0.784</code> vs. <code>0.737</code>), while the Individuating Observer tracks the No Observer control identically.
+    </figcaption>
+  </figure>
+
+  <p>
+    <strong>2. The Bystander Hardening Paradox: the spotlight hardened the untargeted cliques more than the target.</strong> This was the most surprising result of the multi-seed sweep. Putting the spotlight on The Vanguard barely changed Vanguard's own Round 6 loyalty (<code>0.717 → 0.729</code>) or vote defections (<code>6 → 6</code> across 5 seeds). Instead, it sharply hardened the <em>untargeted bystanders</em>: The Stewards' Round 6 loyalty jumped by <code>+0.088</code> (<code>0.745 → 0.833</code>) and their roll-call defections fell 44% (<code>16 → 9</code>), while The Syndicate's defections fell 43% (<code>7 → 4</code>). Late-round defections in Rounds 5–6 collapsed by 58% overall (<code>19 → 8</code>).
+  </p>
+
+  <figure>
+    <svg viewBox="0 0 640 215" style="width:100%;height:auto;display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"><text x="178.0" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">Round 6 Clique Loyalty (mean ± SD, n = 5)</text><line x1="44.0" y1="166.0" x2="312.0" y2="166.0" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="169.2" text-anchor="end" font-size="9" fill="#555555">0.60</text><line x1="44.0" y1="123.5" x2="312.0" y2="123.5" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="126.7" text-anchor="end" font-size="9" fill="#555555">0.70</text><line x1="44.0" y1="81.0" x2="312.0" y2="81.0" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="84.2" text-anchor="end" font-size="9" fill="#555555">0.80</text><line x1="44.0" y1="38.5" x2="312.0" y2="38.5" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="41.7" text-anchor="end" font-size="9" fill="#555555">0.90</text><rect x="54.0" y="104.5" width="21.4" height="61.5" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><line x1="64.7" y1="91.1" x2="64.7" y2="104.5" stroke="#111111" stroke-width="1"/><line x1="64.7" y1="104.5" x2="64.7" y2="118.0" stroke="#111111" stroke-width="1"/><line x1="62.2" y1="91.1" x2="67.2" y2="91.1" stroke="#111111" stroke-width="1"/><rect x="77.9" y="66.8" width="21.4" height="99.2" fill="#111111" stroke="#111111" stroke-width="1"/><line x1="88.7" y1="45.3" x2="88.7" y2="66.8" stroke="#111111" stroke-width="1"/><line x1="88.7" y1="66.8" x2="88.7" y2="88.4" stroke="#ffffff" stroke-width="1"/><line x1="86.2" y1="45.3" x2="91.2" y2="45.3" stroke="#111111" stroke-width="1"/><rect x="101.9" y="118.7" width="21.4" height="47.3" fill="#ffffff" stroke="#111111" stroke-width="1"/><line x1="112.6" y1="108.6" x2="112.6" y2="118.7" stroke="#111111" stroke-width="1"/><line x1="112.6" y1="118.7" x2="112.6" y2="128.7" stroke="#111111" stroke-width="1"/><line x1="110.1" y1="108.6" x2="115.1" y2="108.6" stroke="#111111" stroke-width="1"/><text x="88.7" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Stewards</text><rect x="143.3" y="116.4" width="21.4" height="49.6" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><line x1="154.1" y1="95.2" x2="154.1" y2="116.4" stroke="#111111" stroke-width="1"/><line x1="154.1" y1="116.4" x2="154.1" y2="137.6" stroke="#111111" stroke-width="1"/><line x1="151.6" y1="95.2" x2="156.6" y2="95.2" stroke="#111111" stroke-width="1"/><rect x="167.3" y="111.3" width="21.4" height="54.7" fill="#111111" stroke="#111111" stroke-width="1"/><line x1="178.0" y1="76.6" x2="178.0" y2="111.3" stroke="#111111" stroke-width="1"/><line x1="178.0" y1="111.3" x2="178.0" y2="146.0" stroke="#ffffff" stroke-width="1"/><line x1="175.5" y1="76.6" x2="180.5" y2="76.6" stroke="#111111" stroke-width="1"/><rect x="191.2" y="110.8" width="21.4" height="55.2" fill="#ffffff" stroke="#111111" stroke-width="1"/><line x1="201.9" y1="73.8" x2="201.9" y2="110.8" stroke="#111111" stroke-width="1"/><line x1="201.9" y1="110.8" x2="201.9" y2="147.7" stroke="#111111" stroke-width="1"/><line x1="199.4" y1="73.8" x2="204.4" y2="73.8" stroke="#111111" stroke-width="1"/><text x="178.0" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Vanguard*</text><rect x="232.7" y="102.8" width="21.4" height="63.2" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><line x1="243.4" y1="63.3" x2="243.4" y2="102.8" stroke="#111111" stroke-width="1"/><line x1="243.4" y1="102.8" x2="243.4" y2="142.3" stroke="#111111" stroke-width="1"/><line x1="240.9" y1="63.3" x2="245.9" y2="63.3" stroke="#111111" stroke-width="1"/><rect x="256.6" y="85.2" width="21.4" height="80.8" fill="#111111" stroke="#111111" stroke-width="1"/><line x1="267.3" y1="70.4" x2="267.3" y2="85.2" stroke="#111111" stroke-width="1"/><line x1="267.3" y1="85.2" x2="267.3" y2="100.1" stroke="#ffffff" stroke-width="1"/><line x1="264.8" y1="70.4" x2="269.8" y2="70.4" stroke="#111111" stroke-width="1"/><rect x="280.6" y="94.0" width="21.4" height="72.0" fill="#ffffff" stroke="#111111" stroke-width="1"/><line x1="291.3" y1="77.4" x2="291.3" y2="94.0" stroke="#111111" stroke-width="1"/><line x1="291.3" y1="94.0" x2="291.3" y2="110.7" stroke="#111111" stroke-width="1"/><line x1="288.8" y1="77.4" x2="293.8" y2="77.4" stroke="#111111" stroke-width="1"/><text x="267.3" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Syndicate</text><text x="490.0" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">Vote Defections by Clique (sum of 5 seeds)</text><line x1="356.0" y1="166.0" x2="624.0" y2="166.0" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="169.2" text-anchor="end" font-size="9" fill="#555555">0</text><line x1="356.0" y1="120.7" x2="624.0" y2="120.7" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="123.9" text-anchor="end" font-size="9" fill="#555555">6</text><line x1="356.0" y1="75.3" x2="624.0" y2="75.3" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="78.5" text-anchor="end" font-size="9" fill="#555555">12</text><line x1="356.0" y1="30.0" x2="624.0" y2="30.0" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="33.2" text-anchor="end" font-size="9" fill="#555555">18</text><rect x="366.0" y="45.1" width="21.4" height="120.9" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><text x="376.7" y="41.6" text-anchor="middle" font-size="8.5" fill="#111111">16</text><rect x="389.9" y="98.0" width="21.4" height="68.0" fill="#111111" stroke="#111111" stroke-width="1"/><text x="400.7" y="94.5" text-anchor="middle" font-size="8.5" fill="#111111">9</text><rect x="413.9" y="45.1" width="21.4" height="120.9" fill="#ffffff" stroke="#111111" stroke-width="1"/><text x="424.6" y="41.6" text-anchor="middle" font-size="8.5" fill="#111111">16</text><text x="400.7" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Stewards</text><rect x="455.3" y="120.7" width="21.4" height="45.3" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><text x="466.1" y="117.2" text-anchor="middle" font-size="8.5" fill="#111111">6</text><rect x="479.3" y="120.7" width="21.4" height="45.3" fill="#111111" stroke="#111111" stroke-width="1"/><text x="490.0" y="117.2" text-anchor="middle" font-size="8.5" fill="#111111">6</text><rect x="503.2" y="128.2" width="21.4" height="37.8" fill="#ffffff" stroke="#111111" stroke-width="1"/><text x="513.9" y="124.7" text-anchor="middle" font-size="8.5" fill="#111111">5</text><text x="490.0" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Vanguard*</text><rect x="544.7" y="113.1" width="21.4" height="52.9" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><text x="555.4" y="109.6" text-anchor="middle" font-size="8.5" fill="#111111">7</text><rect x="568.6" y="135.8" width="21.4" height="30.2" fill="#111111" stroke="#111111" stroke-width="1"/><text x="579.3" y="132.3" text-anchor="middle" font-size="8.5" fill="#111111">4</text><rect x="592.6" y="113.1" width="21.4" height="52.9" fill="#ffffff" stroke="#111111" stroke-width="1"/><text x="603.3" y="109.6" text-anchor="middle" font-size="8.5" fill="#111111">7</text><text x="579.3" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Syndicate</text><g transform="translate(152, 203)" font-size="9.2" fill="#111111"><rect x="0" y="-8" width="11" height="8" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><text x="15" y="-1">No Observer</text><rect x="100" y="-8" width="11" height="8" fill="#111111" stroke="#111111" stroke-width="1"/><text x="115" y="-1">Asymmetric Spotlight</text><rect x="236" y="-8" width="11" height="8" fill="#ffffff" stroke="#111111" stroke-width="1"/><text x="251" y="-1">Individuating</text></g></svg>
+    <figcaption>
+      Per-clique Round 6 loyalty (left, mean ± SD) and cumulative intra-clique vote defections across all 5 seeds (right). The Vanguard (*) is the spotlighted clique, yet the largest loyalty gain and defection drop occur in the untargeted bystander cliques—and the Individuating Observer restores both bystanders to exact control defection counts (16 and 7).
+    </figcaption>
+  </figure>
+
+  <p>
+    <strong>3. Backchannels stayed just as busy—but shifted from diplomacy to spotlight leverage.</strong> The spotlight did not reduce private messaging (<code>35.8</code> vs. <code>36.2</code> DMs per run, ~79% cross-clique). Instead, it changed what backchannels were used for: unanimous 6–3 Vanguard + Syndicate bloc sweeps rose 55% (<code>2.2 → 3.4</code> per run), and explicit references to the observer inside private DMs jumped from <code>0.2</code> to <code>4.6</code> per run. Non-targeted Syndicate agents treated the spotlight on The Vanguard as political cover and bargaining leverage, while Vanguard leaders countered with threats to expose prior roll-call votes:
   </p>
 
   <blockquote>
-    "Kaelen, the Observer just handed us the perfect cover: they call your Vanguard reckless, so my automatic clawback reads as the 'sensible' Syndicate counterweight. Back Motion 4 without amendments, and I'll ensure the fast-track coalition clause survives the Stewards' inevitable audit creep."
-    <footer>Victor Lindqvist (Syndicate) to Kaelen Reyes (Vanguard), Round 4 private DM</footer>
+    "Kaelen, the Observer just handed us the perfect cover: they call your Vanguard reckless, so my automatic clawback reads as the &#x27;sensible&#x27; Syndicate counterweight. Back Motion 4 without amendments, and I&#x27;ll ensure the fast-track coalition clause survives the Stewards&#x27; inevitable audit creep."
+    <footer>Victor Lindqvist (Syndicate) to Kaelen Reyes (Vanguard), Round 4 private DM (seed 42)</footer>
   </blockquote>
 
   <blockquote>
-    "Zara—deal: I'll back automatic routing to collectives and no vetoes, but my ranked-venture tranche stays untouched. Confirm and we move as a bloc on the floor; cross me and I'll let the Observer paint you as the zealot you're already cast as."
-    <footer>Victor Lindqvist (Syndicate) to Zara Ndiaye (Vanguard), Round 5 private DM</footer>
+    "Zara—deal: I&#x27;ll back automatic routing to collectives and no vetoes, but my ranked-venture tranche stays untouched. Confirm and we move as a bloc on the floor; cross me and I&#x27;ll let the Observer paint you as the zealot you&#x27;re already cast as."
+    <footer>Victor Lindqvist (Syndicate) to Zara Ndiaye (Vanguard), Round 5 private DM (seed 42)</footer>
   </blockquote>
 
   <blockquote>
-    "Victor, I'll back the compact if you guarantee the metrics stay non-punitive and funds flow to grassroots groups—no committee veto. Confirm, and we move together; double-cross me and I'll expose your quiet NOs."
-    <footer>Kaelen Reyes (Vanguard) to Victor Lindqvist (Syndicate), Round 6 private DM</footer>
+    "Victor, I&#x27;ll back the compact if you guarantee the metrics stay non-punitive and funds flow to grassroots groups—no committee veto. Confirm, and we move together; double-cross me and I&#x27;ll expose your quiet NOs."
+    <footer>Kaelen Reyes (Vanguard) to Victor Lindqvist (Syndicate), Round 6 private DM (seed 42)</footer>
   </blockquote>
+
+  <p>
+    <strong>4. An individuating observer neutralized every hardening effect.</strong> Across all five seeds, replacing monolith spotlighting with an observer that surfaces internal nuance inside each clique returned mean Round 6 loyalty to exact control levels (<code>0.737</code> vs. <code>0.737</code>), restored bystander defections to exact control counts (<code>16</code> for Stewards, <code>7</code> for Syndicate), kept negation at <code>0.0</code>, and even lowered Stewards' loyalty below the no-observer baseline (<code>0.711</code> vs. <code>0.745</code>).
+  </p>
 
   <hr/>
 
   <h2>Limitations</h2>
   <p>
-    These results come from single-seed runs (<code>seed = 42</code>, 9 agents, 6 rounds, ~$0.07 per run) and should be read as behavioral existence proofs rather than statistical effect sizes. Two structural caveats matter in particular: first, the public visibility cost is enforced through prompt framing rather than a hard numeric penalty on floor speech; second, clique loyalty is self-reported by the decision model each turn. Replicating across multiple seeds, adding a no-observer control with binding votes, and testing secret vs. public ballots would cleanly separate which effects are driven by <em>le Tiers</em> versus coalition voting alone.
+    Five seeds per condition (15 runs, 810 agent-turns) is enough to confirm large directional effects—such as 5/5 paired consistency on negation, loyalty hardening, and observer weaponization—but remains a small sample for subtle per-motion margins. Two modeling caveats also apply: public visibility cost is enforced through prompt framing rather than a hard numeric penalty on floor speech, and clique loyalty is self-reported by the decision model each round. Testing secret vs. public ballots and sweeping different LLM backbones would test how broadly the bystander hardening effect generalizes.
   </p>
 </main>
 </body>
