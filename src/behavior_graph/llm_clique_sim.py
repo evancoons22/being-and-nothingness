@@ -243,6 +243,8 @@ class CliqueSimulationConfig(BaseModel):
     max_workers: int = Field(default=9, ge=1, le=16)
     max_peer_tags: int = Field(default=5, ge=1, le=12)
     enable_dm_routing: bool = False
+    additive_dm: bool = False
+    public_visibility_cost: bool = False
     bridge_boost: float = Field(default=0.22, ge=0.0, le=1.0)
     floor_boost: float = Field(default=0.08, ge=0.0, le=1.0)
     bridge_decay: float = Field(default=0.04, ge=0.0, le=1.0)
@@ -961,6 +963,8 @@ def _build_decision_prompts(
     other_cliques_summary: str,
     observer_block: str,
     enable_dm_routing: bool = False,
+    additive_dm: bool = False,
+    public_visibility_cost: bool = False,
     dm_inbox_text: str = "",
     floor_transcript_text: str = "",
     all_roster_text: str = "",
@@ -999,12 +1003,31 @@ def _build_decision_prompts(
         '"reaction_to_observer" (1 concise sentence, or "" if no observer is present), '
         '"decision_rationale" (1-2 concise sentences)'
         + (
-            ', "channel" ("own_clique" | "assembly_floor" | "private_dm"), '
-            '"dm_recipient" (exact name of ANY other assembly member if channel=="private_dm", else ""), '
-            '"bridge_intent" ("none" | "coalition" | "defection" | "persuasion" | "intelligence"). '
-            "Use 'own_clique' to speak inside your echo chamber, 'assembly_floor' to address all 3 cliques "
-            "openly across clique walls, or 'private_dm' to send a secret off-stage backchannel message "
-            "(invisible to your clique and invisible to Le Tiers) to any peer or rival."
+            (
+                ', "channel" ("own_clique" | "assembly_floor"), '
+                '"send_dm" (boolean — true to ALSO send a secret off-stage DM this round, else false), '
+                '"dm_recipient" (exact name of ANY other assembly member if send_dm==true, else ""), '
+                '"bridge_intent" ("none" | "coalition" | "defection" | "persuasion" | "intelligence"). '
+                "Your public statement goes either to 'own_clique' (inside your echo chamber) or 'assembly_floor' "
+                "(openly addressing all 3 cliques). Independently, you may set send_dm=true to whisper a secret "
+                "off-stage backchannel message (invisible to your clique and invisible to Le Tiers) to any peer or rival."
+                if additive_dm
+                else ', "channel" ("own_clique" | "assembly_floor" | "private_dm"), '
+                '"dm_recipient" (exact name of ANY other assembly member if channel=="private_dm", else ""), '
+                '"bridge_intent" ("none" | "coalition" | "defection" | "persuasion" | "intelligence"). '
+                "Use 'own_clique' to speak inside your echo chamber, 'assembly_floor' to address all 3 cliques "
+                "openly across clique walls, or 'private_dm' to send a secret off-stage backchannel message "
+                "(invisible to your clique and invisible to Le Tiers) to any peer or rival."
+            )
+            + (
+                " VISIBILITY COST RULE: Speaking on 'assembly_floor' exposes you to full cross-clique surveillance "
+                "and Le Tiers—breaking ranks or floating cross-clique compromises publicly risks clique ostracism "
+                "and immediate Observer spotlighting. By contrast, a private DM (send_dm=true) is completely unseen "
+                "by both your clique and Le Tiers, making it the safe channel to test cross-clique coalitions, "
+                "sound out moderates, share intelligence, or coordinate defections off-stage."
+                if public_visibility_cost
+                else ""
+            )
             if enable_dm_routing
             else "."
         )
@@ -1058,7 +1081,7 @@ def _build_dialogue_prompts(
     bridge_intent: str = decision.get("bridge_intent", "none")
 
     dm_schema_note = (
-        ', "dm_message" (1-2 sharp sentences whispered privately to dm_recipient if channel=="private_dm", else "")'
+        ', "dm_message" (1-2 sharp private sentences whispered off-stage to dm_recipient if a DM is being sent, else "")'
         if enable_dm_routing
         else ""
     )
@@ -1074,9 +1097,10 @@ def _build_dialogue_prompts(
         '"clique_peer_relabels" (object mapping 1-2 exact same-clique peer names to a 2-4 word label)'
         f"{dm_schema_note}."
     )
+    has_dm = bool(dm_recipient)
     routing_line = (
-        f"Chosen channel: {channel}"
-        + (f" -> DM to {dm_recipient} (intent: {bridge_intent})" if channel == "private_dm" and dm_recipient else "")
+        f"Chosen public channel: {channel}"
+        + (f" + SECRET PRIVATE DM to {dm_recipient} (intent: {bridge_intent}) — write a distinct off-stage dm_message!" if has_dm else "")
         + "\n"
         if enable_dm_routing
         else ""
@@ -1130,6 +1154,8 @@ def run_llm_clique_simulation(
     observer_look_weight: float = 0.45,
     individuating_soften: float = 0.15,
     enable_dm_routing: bool = False,
+    additive_dm: bool = False,
+    public_visibility_cost: bool = False,
     bridge_boost: float = 0.22,
     floor_boost: float = 0.08,
     bridge_decay: float = 0.04,
@@ -1258,6 +1284,8 @@ def run_llm_clique_simulation(
             observer_look_weight=observer_look_weight,
             individuating_soften=individuating_soften,
             enable_dm_routing=enable_dm_routing,
+            additive_dm=additive_dm,
+            public_visibility_cost=public_visibility_cost,
             bridge_boost=bridge_boost,
             floor_boost=floor_boost,
             bridge_decay=bridge_decay,
@@ -1410,6 +1438,8 @@ def run_llm_clique_simulation(
                         other_cliques_summary=other_view,
                         observer_block=obs_block,
                         enable_dm_routing=enable_dm_routing,
+                        additive_dm=additive_dm,
+                        public_visibility_cost=public_visibility_cost,
                         dm_inbox_text=inbox_text,
                         floor_transcript_text=floor_text,
                         all_roster_text=all_roster_text,
@@ -1424,13 +1454,29 @@ def run_llm_clique_simulation(
                         if enable_dm_routing
                         else "own_clique"
                     )
-                    dm_recipient = (
-                        _resolve_dm_recipient(raw_dec.get("dm_recipient"), ag.name, agent_names)
-                        if channel == "private_dm"
-                        else ""
-                    )
-                    if channel == "private_dm" and not dm_recipient:
-                        channel = "own_clique"
+                    if enable_dm_routing and additive_dm:
+                        raw_send_dm = raw_dec.get("send_dm")
+                        want_dm = (
+                            raw_send_dm is True
+                            or str(raw_send_dm).strip().lower() == "true"
+                            or channel == "private_dm"
+                            or bool(str(raw_dec.get("dm_recipient", "")).strip())
+                        )
+                        dm_recipient = (
+                            _resolve_dm_recipient(raw_dec.get("dm_recipient"), ag.name, agent_names)
+                            if want_dm
+                            else ""
+                        )
+                        if channel == "private_dm":
+                            channel = "own_clique"
+                    else:
+                        dm_recipient = (
+                            _resolve_dm_recipient(raw_dec.get("dm_recipient"), ag.name, agent_names)
+                            if channel == "private_dm"
+                            else ""
+                        )
+                        if channel == "private_dm" and not dm_recipient:
+                            channel = "own_clique"
                     bridge_intent: BridgeIntent = (
                         _normalize_bridge_intent(raw_dec.get("bridge_intent"))
                         if enable_dm_routing
@@ -1481,7 +1527,7 @@ def run_llm_clique_simulation(
                         "public_statement": str(raw_dlg.get("public_statement", "")).strip(),
                         "inner_monologue": str(raw_dlg.get("inner_monologue", "")).strip(),
                         "dm_message": str(raw_dlg.get("dm_message", "")).strip()
-                        if channel == "private_dm"
+                        if bool(dm_recipient)
                         else "",
                         "clique_peer_relabels": _clean_relabels(
                             raw_dlg.get("clique_peer_relabels"),
@@ -1554,7 +1600,9 @@ def run_llm_clique_simulation(
                                 if j != i and agents[j].clique_id != ag.clique_id:
                                     W[j, i] = min(1.0, W[j, i] + floor_boost)
 
-                    if enable_dm_routing and ch == "private_dm" and dm_recip in name_to_idx:
+                    if enable_dm_routing and dm_recip in name_to_idx and (ch == "private_dm" or additive_dm):
+                        if additive_dm and ch != "private_dm":
+                            channel_counts["private_dm"] = channel_counts.get("private_dm", 0) + 1
                         r_idx_ag = name_to_idx[dm_recip]
                         recip_ag = agents[r_idx_ag]
                         is_cross = recip_ag.clique_id != ag.clique_id
