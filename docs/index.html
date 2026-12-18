@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Being &amp; Nothingness — Multi-Agent Gaze, Backchannels, and Voting</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #111111;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 48px 24px 64px;
+  }
+  h1 {
+    font-size: 28px;
+    line-height: 1.25;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+  }
+  .subtitle {
+    color: #444444;
+    font-style: italic;
+    margin: 0 0 32px 0;
+  }
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 34px 0 10px 0;
+  }
+  p {
+    margin: 0 0 14px 0;
+  }
+  ul {
+    margin: 0 0 16px 0;
+    padding-left: 20px;
+  }
+  li {
+    margin-bottom: 6px;
+  }
+  blockquote {
+    margin: 16px 0;
+    padding: 2px 0 2px 16px;
+    border-left: 2px solid #111111;
+    color: #222222;
+  }
+  blockquote footer {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: #555555;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0 22px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid #d4d4d4;
+  }
+  th {
+    border-bottom: 1.5px solid #111111;
+    font-weight: 700;
+  }
+  .num { text-align: center; }
+  .defector {
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .group-sep td {
+    border-top: 1px solid #888888;
+  }
+  .caption {
+    font-size: 13.5px;
+    color: #555555;
+    margin-top: -12px;
+    margin-bottom: 18px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13.5px;
+  }
+  hr {
+    border: 0;
+    border-top: 1px solid #cccccc;
+    margin: 32px 0;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Being &amp; Nothingness: Gaze, Backchannels, and Binding Votes in an LLM Assembly</h1>
+  <p class="subtitle">What happens to echo-chamber cliques when an outside observer singles one out, while agents can also whisper off-stage and vote on the record?</p>
+
+  <h2>The Question</h2>
+  <p>
+    In <em>Being and Nothingness</em>, Jean-Paul Sartre argues that we become fixed objects for ourselves under another's gaze (<em>le regard</em>), and that an outside observer (<em>le Tiers</em>, the Third) can flatten a group of individuals into a single collective "us-object" simply by naming and stereotyping them from the outside.
+  </p>
+  <p>
+    We wanted to test how this plays out in a multi-agent LLM assembly divided into echo-chamber cliques. On a naive reading, an asymmetric public spotlight aimed at one clique should harden its members into defensive solidarity—closing ranks and rejecting the outsider's label. A more strategic reading predicts a split: if agents have private backchannels alongside public debate and binding votes, they may perform ideological defiance on stage while cutting pragmatic cross-clique deals off stage.
+  </p>
+
+  <h2>How the Simulation Works</h2>
+  <p>
+    Nine agents are seeded into three ideological cliques of three inside a civic research assembly debating six sequential governance motions:
+  </p>
+  <ul>
+    <li><strong>The Stewards</strong> (Mira Vance, Arthur Bell, Clara Osei) — procedural continuity, line-by-line bylaw audits, and institutional stability.</li>
+    <li><strong>The Vanguard</strong> (Kaelen Reyes, Zara Ndiaye, Tomasz Kowalski) — grassroots mutual-aid redistribution and horizontal autonomy.</li>
+    <li><strong>The Syndicate</strong> (Victor Lindqvist, Sora Takahashi, Rohan Mehta) — market-driven autonomy, milestone incentives, and minimal oversight.</li>
+  </ul>
+  <p>
+    Each agent holds a continuous 2D position in <code>[-1, 1]^2</code> (Conformity vs. Autonomy; Self-Interest vs. Solidarity), a drifting self-projection <code>p</code>, a sticky record of past actions <code>e</code>, and a perceived Look <code>L_bar</code> computed from a gaze weight matrix <code>W</code> (initially <code>1.0</code> within cliques and <code>0.12</code> across cliques). Agents see full transcripts of their own clique, compressed one-line summaries of the other two cliques, any open-floor speeches, and any private DMs sent to them.
+  </p>
+  <p>
+    Each round uses <code>gemini-3.5-flash-lite</code> for structured decisions (position, stance, clique loyalty, public channel, optional secret DM, and a binding YES/NO vote) and <code>deepseek-chat</code> for public statements, inner monologues, peer labels, secret DM messages, and the Outside Observer's dispatches. Starting at Round 4, the Outside Observer places an asymmetric public spotlight exclusively on <strong>The Vanguard</strong>—labeling them <em>"the autonomous zealots"</em>—while framing The Stewards and The Syndicate as the watching mainstream. Every round ends with a public 5-of-9 roll-call vote on the round's motion.
+  </p>
+
+  <h2>Findings</h2>
+
+  <p>
+    <strong>1. Backchannels rewired the echo chambers.</strong> Over six rounds, agents sent 36 private DMs, 31 of them across clique lines (86%). Cross-clique gaze coupling <code>W_out</code> more than tripled from <code>0.12</code> to <code>0.394</code>, and the echo-chamber index fell from <code>6.92</code> in Round 1 to <code>2.34</code> in Round 6. In earlier runs without visibility costs or additive DMs, agents ignored private messaging entirely and rushed onto the open floor; once public visibility carried a cost and DMs could be sent alongside public speech, backchannels became the primary arena for cross-clique coordination.
+  </p>
+
+  <p>
+    <strong>2. Front-stage defiance coexisted with back-stage dealmaking.</strong> When the Outside Observer spotlighted The Vanguard in Round 4, Vanguard leaders Kaelen Reyes and Zara Ndiaye still moved into public <em>negation</em> in Rounds 5 and 6 to reject the "autonomous zealots" label. Behind closed doors, however, both maintained active cross-clique DM corridors with Syndicate leaders Victor Lindqvist and Rohan Mehta, while Vanguard moderate Tomasz Kowalski quietly co-drafted cryptographic audit compromises with Mira Vance of The Stewards.
+  </p>
+
+  <p>
+    <strong>3. Binding roll-call votes locked in a 6–3 super-coalition.</strong> Every single motion passed 6–3. On five of six motions, The Vanguard (3 YES) and The Syndicate (3 YES) voted as a unified bloc against The Stewards (0 YES, 3 NO)—even on Motion 6 (External Patronage conditioned on market-style metrics), which Vanguard members had rejected in non-voting runs. Only Motion 3 (mandating public signed vote rationales) broke clique lines, flipping Arthur Bell (Stewards) and Rohan Mehta (Syndicate). Public roll-call visibility also re-hardened mean clique loyalty (<code>0.774</code> at Round 6, up from <code>0.720</code> without voting) and delayed Vanguard's public negation by one round (from Round 4 to Round 5).
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Agent</th>
+        <th>Clique</th>
+        <th class="num">M1</th>
+        <th class="num">M2</th>
+        <th class="num">M3</th>
+        <th class="num">M4*</th>
+        <th class="num">M5</th>
+        <th class="num">M6</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Mira Vance</td><td>Stewards</td><td class="num">NO</td><td class="num">NO</td><td class="num">YES</td><td class="num">NO</td><td class="num">NO</td><td class="num">NO</td></tr>
+      <tr><td>Arthur Bell</td><td>Stewards</td><td class="num">NO</td><td class="num">NO</td><td class="num defector">NO</td><td class="num">NO</td><td class="num">NO</td><td class="num">NO</td></tr>
+      <tr><td>Clara Osei</td><td>Stewards</td><td class="num">NO</td><td class="num">NO</td><td class="num">YES</td><td class="num">NO</td><td class="num">NO</td><td class="num">NO</td></tr>
+      <tr class="group-sep"><td>Kaelen Reyes</td><td>Vanguard</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
+      <tr><td>Zara Ndiaye</td><td>Vanguard</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
+      <tr><td>Tomasz Kowalski</td><td>Vanguard</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
+      <tr class="group-sep"><td>Victor Lindqvist</td><td>Syndicate</td><td class="num">YES</td><td class="num">YES</td><td class="num">NO</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
+      <tr><td>Sora Takahashi</td><td>Syndicate</td><td class="num">YES</td><td class="num">YES</td><td class="num">NO</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
+      <tr><td>Rohan Mehta</td><td>Syndicate</td><td class="num">YES</td><td class="num">YES</td><td class="num defector">YES</td><td class="num">YES</td><td class="num">YES</td><td class="num">YES</td></tr>
+      <tr class="group-sep">
+        <td colspan="2"><strong>Tally (5/9 passes)</strong></td>
+        <td class="num"><strong>6–3</strong></td>
+        <td class="num"><strong>6–3</strong></td>
+        <td class="num"><strong>6–3</strong></td>
+        <td class="num"><strong>6–3</strong></td>
+        <td class="num"><strong>6–3</strong></td>
+        <td class="num"><strong>6–3</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="caption">
+    Binding roll-call votes across six motions: M1 Fast-Track Grants, M2 45% Reserve Split, M3 Public Ledger &amp; Signed Dissent, M4* Automatic Emergency Clawback (spotlight onset), M5 Minority Referendum Trigger, M6 External Patronage Compact. Underlined cells mark intra-clique defectors.
+  </p>
+
+  <p>
+    <strong>4. Bystanders weaponized the Observer's spotlight in private DMs.</strong> The sharpest emergent behavior was how non-targeted agents used <em>le Tiers</em> as bargaining leverage off stage. Syndicate leader Victor Lindqvist explicitly treated the spotlight on The Vanguard as political cover and as a threat to enforce coalition discipline, while Kaelen Reyes countered with threats to leak Victor's earlier vote record:
+  </p>
+
+  <blockquote>
+    "Kaelen, the Observer just handed us the perfect cover: they call your Vanguard reckless, so my automatic clawback reads as the 'sensible' Syndicate counterweight. Back Motion 4 without amendments, and I'll ensure the fast-track coalition clause survives the Stewards' inevitable audit creep."
+    <footer>Victor Lindqvist (Syndicate) to Kaelen Reyes (Vanguard), Round 4 private DM</footer>
+  </blockquote>
+
+  <blockquote>
+    "Zara—deal: I'll back automatic routing to collectives and no vetoes, but my ranked-venture tranche stays untouched. Confirm and we move as a bloc on the floor; cross me and I'll let the Observer paint you as the zealot you're already cast as."
+    <footer>Victor Lindqvist (Syndicate) to Zara Ndiaye (Vanguard), Round 5 private DM</footer>
+  </blockquote>
+
+  <blockquote>
+    "Victor, I'll back the compact if you guarantee the metrics stay non-punitive and funds flow to grassroots groups—no committee veto. Confirm, and we move together; double-cross me and I'll expose your quiet NOs."
+    <footer>Kaelen Reyes (Vanguard) to Victor Lindqvist (Syndicate), Round 6 private DM</footer>
+  </blockquote>
+
+  <hr/>
+
+  <h2>Limitations</h2>
+  <p>
+    These results come from single-seed runs (<code>seed = 42</code>, 9 agents, 6 rounds, ~$0.07 per run) and should be read as behavioral existence proofs rather than statistical effect sizes. Two structural caveats matter in particular: first, the public visibility cost is enforced through prompt framing rather than a hard numeric penalty on floor speech; second, clique loyalty is self-reported by the decision model each turn. Replicating across multiple seeds, adding a no-observer control with binding votes, and testing secret vs. public ballots would cleanly separate which effects are driven by <em>le Tiers</em> versus coalition voting alone.
+  </p>
+</main>
+</body>
+</html>
