@@ -177,14 +177,55 @@ def main() -> None:
 <meta charset="utf-8"/>
 <title>Asymmetric Observation (Le Tiers) — Experimental Writeup</title>
 <style>
+  :root {{
+    --background: #f8fafc;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #1e293b;
+    --muted-foreground: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --destructive: #dc2626;
+    --chart-1: #e11d48;
+    --chart-2: #2563eb;
+    --chart-3: #059669;
+    --chart-4: #d97706;
+    --radius: 10px;
+  }}
+  @media (prefers-color-scheme: dark) {{
+    :root {{
+      --background: #0b1120;
+      --foreground: #f1f5f9;
+      --card: #111827;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --muted-foreground: #94a3b8;
+      --border: #263244;
+      --primary: #60a5fa;
+      --destructive: #f87171;
+      --chart-1: #fb7185;
+      --chart-2: #60a5fa;
+      --chart-3: #34d399;
+      --chart-4: #fbbf24;
+    }}
+  }}
   * {{ box-sizing: border-box; }}
   html, body {{
     margin: 0; padding: 0;
+    background: var(--background);
     font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
     color: var(--foreground);
-    line-height: 1.5;
+    line-height: 1.55;
   }}
-  .wrap {{ display: flex; flex-direction: column; gap: 14px; }}
+  .wrap {{
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px clamp(20px, 5vw, 56px) 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }}
   .panel {{
     background: var(--card);
     border: 1px solid var(--border);
