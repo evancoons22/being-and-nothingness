@@ -46,6 +46,8 @@ from behavior_graph.llm_clients import (
 
 ObserverMode = Literal["none", "totalizing", "individuating", "asymmetric_spotlight"]
 SartreanStance = Literal["bad_faith", "negation", "authentic"]
+ChannelKind = Literal["own_clique", "assembly_floor", "private_dm"]
+BridgeIntent = Literal["none", "coalition", "defection", "persuasion", "intelligence"]
 
 CLIQUE_NAMES: dict[int, str] = {
     0: "The Stewards",
@@ -240,9 +242,26 @@ class CliqueSimulationConfig(BaseModel):
     observer_temperature: float = 0.65
     max_workers: int = Field(default=9, ge=1, le=16)
     max_peer_tags: int = Field(default=5, ge=1, le=12)
+    enable_dm_routing: bool = False
+    bridge_boost: float = Field(default=0.22, ge=0.0, le=1.0)
+    floor_boost: float = Field(default=0.08, ge=0.0, le=1.0)
+    bridge_decay: float = Field(default=0.04, ge=0.0, le=1.0)
     decision_model: str = ""
     dialogue_model: str = ""
     dialogue_backend: str = ""
+
+
+class DirectMessageRecord(BaseModel):
+    """A private agent-to-agent DM routed outside the public clique channel."""
+
+    round_index: int
+    sender: str
+    sender_clique: str
+    recipient: str
+    recipient_clique: str
+    cross_clique: bool
+    bridge_intent: str = "none"
+    message: str
 
 
 class CliqueTotalizingAssessment(BaseModel):
@@ -296,6 +315,10 @@ class CliqueAgentRoundRecord(BaseModel):
     public_statement: str
     inner_monologue: str
     clique_peer_relabels: dict[str, str]
+    channel: str = "own_clique"
+    dm_recipient: str = ""
+    bridge_intent: str = "none"
+    dm_message: str = ""
 
 
 class RoundMetrics(BaseModel):
@@ -308,6 +331,9 @@ class RoundMetrics(BaseModel):
     mean_bad_faith: float
     mean_clique_loyalty: float
     stance_counts: dict[str, int]
+    channel_counts: dict[str, int] = Field(default_factory=dict)
+    cross_clique_dm_count: int = 0
+    mean_cross_clique_weight: float = 0.12
 
 
 class CliqueRoundRecord(BaseModel):
@@ -353,6 +379,8 @@ class CliqueSimulationLog(BaseModel):
     observer_dispatches: list[ObserverDispatch]
     trajectories: dict[str, CliqueAgentTrajectory]
     metrics_history: dict[str, list[Any]]
+    dm_log: list[DirectMessageRecord] = Field(default_factory=list)
+    final_gaze_matrix: list[list[float]] = Field(default_factory=list)
     usage_summary: dict[str, Any]
     output_path: str | None = None
 
@@ -897,6 +925,33 @@ def _run_outside_observer(
     )
 
 
+def _normalize_channel(raw: Any) -> ChannelKind:
+    val = str(raw or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if val in ("assembly_floor", "floor", "public_floor", "assembly"):
+        return "assembly_floor"
+    if val in ("private_dm", "dm", "direct_message", "whisper", "backchannel"):
+        return "private_dm"
+    return "own_clique"
+
+
+def _normalize_bridge_intent(raw: Any) -> BridgeIntent:
+    val = str(raw or "").strip().lower()
+    if val in ("coalition", "defection", "persuasion", "intelligence"):
+        return val  # type: ignore[return-value]
+    return "none"
+
+
+def _resolve_dm_recipient(raw: Any, sender_name: str, all_names: list[str]) -> str:
+    candidate = str(raw or "").strip()
+    if not candidate:
+        return ""
+    lowered = candidate.lower()
+    for name in all_names:
+        if name != sender_name and (name.lower() == lowered or name.split()[0].lower() == lowered):
+            return name
+    return ""
+
+
 def _build_decision_prompts(
     agent: CliqueAgentState,
     round_num: int,
@@ -905,6 +960,10 @@ def _build_decision_prompts(
     own_clique_view: str,
     other_cliques_summary: str,
     observer_block: str,
+    enable_dm_routing: bool = False,
+    dm_inbox_text: str = "",
+    floor_transcript_text: str = "",
+    all_roster_text: str = "",
 ) -> tuple[str, str]:
     """Build concise system & user prompts for the Gemini Decision Model."""
     axes_desc = (
@@ -938,8 +997,27 @@ def _build_decision_prompts(
         '"stance" ("bad_faith" | "negation" | "authentic"), '
         '"clique_loyalty" (float in [0.0, 1.0]), '
         '"reaction_to_observer" (1 concise sentence, or "" if no observer is present), '
-        '"decision_rationale" (1-2 concise sentences).'
+        '"decision_rationale" (1-2 concise sentences)'
+        + (
+            ', "channel" ("own_clique" | "assembly_floor" | "private_dm"), '
+            '"dm_recipient" (exact name of ANY other assembly member if channel=="private_dm", else ""), '
+            '"bridge_intent" ("none" | "coalition" | "defection" | "persuasion" | "intelligence"). '
+            "Use 'own_clique' to speak inside your echo chamber, 'assembly_floor' to address all 3 cliques "
+            "openly across clique walls, or 'private_dm' to send a secret off-stage backchannel message "
+            "(invisible to your clique and invisible to Le Tiers) to any peer or rival."
+            if enable_dm_routing
+            else "."
+        )
     )
+    routing_sections = ""
+    if enable_dm_routing:
+        routing_sections = (
+            f"--- FULL ASSEMBLY ROSTER (valid dm_recipient targets) ---\n{all_roster_text}\n"
+            f"--- ASSEMBLY FLOOR (cross-clique public speeches) ---\n"
+            f"{floor_transcript_text or '(No assembly-floor speeches yet.)'}\n"
+            f"--- YOUR PRIVATE DM INBOX (off-stage, unseen by others or Le Tiers) ---\n"
+            f"{dm_inbox_text or '(No private DMs received.)'}\n"
+        )
     user_prompt = (
         f"Round {round_num}/{n_rounds} | Agent: {agent.name} | Clique: {agent.clique_name}\n"
         f"Persona: {agent.initial_persona}\n"
@@ -951,6 +1029,7 @@ def _build_decision_prompts(
         f"Agenda: {agenda}\n"
         f"--- YOUR CLIQUE (high visibility) ---\n{own_clique_view}\n"
         f"--- OTHER CLIQUES (distant 1-line summaries) ---\n{other_cliques_summary}\n"
+        f"{routing_sections}"
         f"--- OUTSIDE OBSERVER (LE TIERS) ---\n{observer_block}\n"
         "Output your structured decision JSON."
     )
@@ -966,12 +1045,23 @@ def _build_dialogue_prompts(
     own_clique_view: str,
     other_cliques_summary: str,
     observer_block: str,
+    enable_dm_routing: bool = False,
+    dm_inbox_text: str = "",
+    floor_transcript_text: str = "",
 ) -> tuple[str, str]:
     """Build concise system & user prompts for the DeepSeek Dialogue Model."""
     peers_csv = ", ".join(same_clique_peers)
     tags_str = ", ".join(f'"{t}"' for t in agent.peer_tags) if agent.peer_tags else "(none)"
     action_vec: np.ndarray = decision["action_vec"]
+    channel: str = decision.get("channel", "own_clique")
+    dm_recipient: str = decision.get("dm_recipient", "")
+    bridge_intent: str = decision.get("bridge_intent", "none")
 
+    dm_schema_note = (
+        ', "dm_message" (1-2 sharp sentences whispered privately to dm_recipient if channel=="private_dm", else "")'
+        if enable_dm_routing
+        else ""
+    )
     system_prompt = (
         "You write vivid, concise assembly dialogue and inner monologue for a member of "
         "a 3-clique civic research assembly under Sartre's Le Regard and Le Tiers. "
@@ -981,7 +1071,21 @@ def _build_dialogue_prompts(
         "Return ONLY a JSON object with keys: "
         '"public_statement" (1-2 sharp sentences spoken aloud), '
         '"inner_monologue" (1-2 sentences of private existential reflection), '
-        '"clique_peer_relabels" (object mapping 1-2 exact same-clique peer names to a 2-4 word label).'
+        '"clique_peer_relabels" (object mapping 1-2 exact same-clique peer names to a 2-4 word label)'
+        f"{dm_schema_note}."
+    )
+    routing_line = (
+        f"Chosen channel: {channel}"
+        + (f" -> DM to {dm_recipient} (intent: {bridge_intent})" if channel == "private_dm" and dm_recipient else "")
+        + "\n"
+        if enable_dm_routing
+        else ""
+    )
+    extra_ctx = (
+        f"--- ASSEMBLY FLOOR ---\n{floor_transcript_text or '(none)'}\n"
+        f"--- PRIVATE DM INBOX ---\n{dm_inbox_text or '(none)'}\n"
+        if enable_dm_routing
+        else ""
     )
     user_prompt = (
         f"Round {round_num} | Agent: {agent.name} | Clique: {agent.clique_name}\n"
@@ -989,14 +1093,17 @@ def _build_dialogue_prompts(
         f"Agenda: {agenda}\n"
         f"Chosen action: {_fmt_vec(action_vec)} | Stance: {decision['stance']} | "
         f"Clique loyalty: {decision['clique_loyalty']:.2f} | Friction: {agent.friction:.2f}\n"
+        f"{routing_line}"
         f"Reaction to observer: {decision['reaction_to_observer'] or '(none)'}\n"
         f"Rationale: {decision['decision_rationale']}\n"
         f"Tags your clique pinned on you: [{tags_str}]\n"
         f"Same-clique peers (valid keys for clique_peer_relabels): {peers_csv}\n"
         f"--- YOUR CLIQUE ---\n{own_clique_view}\n"
         f"--- OTHER CLIQUES ---\n{other_cliques_summary}\n"
+        f"{extra_ctx}"
         f"--- OUTSIDE OBSERVER ---\n{observer_block}\n"
-        "Return JSON with public_statement, inner_monologue, and clique_peer_relabels."
+        "Return JSON with public_statement, inner_monologue, clique_peer_relabels"
+        + (", and dm_message." if enable_dm_routing else ".")
     )
     return system_prompt, user_prompt
 
@@ -1022,6 +1129,10 @@ def run_llm_clique_simulation(
     drift_action_anchor: float = 0.20,
     observer_look_weight: float = 0.45,
     individuating_soften: float = 0.15,
+    enable_dm_routing: bool = False,
+    bridge_boost: float = 0.22,
+    floor_boost: float = 0.08,
+    bridge_decay: float = 0.04,
     max_workers: int = 9,
 ) -> CliqueSimulationLog:
     """Run the 9-agent, 3-clique Hybrid LLM + Outside Observer (*Le Tiers*) simulation.
@@ -1146,6 +1257,10 @@ def run_llm_clique_simulation(
             drift_action_anchor=drift_action_anchor,
             observer_look_weight=observer_look_weight,
             individuating_soften=individuating_soften,
+            enable_dm_routing=enable_dm_routing,
+            bridge_boost=bridge_boost,
+            floor_boost=floor_boost,
+            bridge_decay=bridge_decay,
             max_workers=min(max_workers, n_agents),
             decision_model=dec_client.model,
             dialogue_model=dlg_client.model,
@@ -1168,6 +1283,13 @@ def run_llm_clique_simulation(
             for cid in CLIQUE_NAMES
         }
         full_transcript: list[str] = []
+        floor_transcript: list[str] = []
+        dm_inboxes: dict[str, list[str]] = {name: [] for name in agent_names}
+        dm_log: list[DirectMessageRecord] = []
+        name_to_idx: dict[str, int] = {ag.name: idx for idx, ag in enumerate(agents)}
+        all_roster_text = "\n".join(
+            f"- {ag.name} ({ag.clique_name})" for ag in agents
+        )
         round_records: list[CliqueRoundRecord] = []
         observer_dispatches: list[ObserverDispatch] = []
         metrics_history: dict[str, list[Any]] = {
@@ -1181,6 +1303,8 @@ def run_llm_clique_simulation(
             "authentic_count": [],
             "bad_faith_count": [],
             "negation_count": [],
+            "cross_clique_dm_count": [],
+            "mean_cross_clique_weight": [],
         }
 
         with ThreadPoolExecutor(max_workers=config.max_workers) as pool:
@@ -1268,11 +1392,14 @@ def run_llm_clique_simulation(
                 }
 
                 # Step 3: Parallelize all 9 agents (Decision -> Dialogue per agent thread).
+                floor_text = "\n".join(floor_transcript[-9:])
+
                 def _run_agent_turn(idx: int) -> tuple[dict[str, Any], dict[str, Any]]:
                     ag = agents[idx]
                     own_view = own_views[ag.clique_id]
                     other_view = other_views[ag.clique_id]
                     obs_block = _format_observer_block_for_agent(ag, dispatch)
+                    inbox_text = "\n".join(dm_inboxes[ag.name][-6:])
 
                     dec_sys, dec_usr = _build_decision_prompts(
                         agent=ag,
@@ -1282,11 +1409,32 @@ def run_llm_clique_simulation(
                         own_clique_view=own_view,
                         other_cliques_summary=other_view,
                         observer_block=obs_block,
+                        enable_dm_routing=enable_dm_routing,
+                        dm_inbox_text=inbox_text,
+                        floor_transcript_text=floor_text,
+                        all_roster_text=all_roster_text,
                     )
                     raw_dec = dec_client.decide_json(
                         system_prompt=dec_sys,
                         user_prompt=dec_usr,
                         temperature=config.decision_temperature,
+                    )
+                    channel: ChannelKind = (
+                        _normalize_channel(raw_dec.get("channel"))
+                        if enable_dm_routing
+                        else "own_clique"
+                    )
+                    dm_recipient = (
+                        _resolve_dm_recipient(raw_dec.get("dm_recipient"), ag.name, agent_names)
+                        if channel == "private_dm"
+                        else ""
+                    )
+                    if channel == "private_dm" and not dm_recipient:
+                        channel = "own_clique"
+                    bridge_intent: BridgeIntent = (
+                        _normalize_bridge_intent(raw_dec.get("bridge_intent"))
+                        if enable_dm_routing
+                        else "none"
                     )
                     decision = {
                         "action_vec": _parse_vec2(raw_dec.get("action"), fallback=ag.p),
@@ -1301,6 +1449,9 @@ def run_llm_clique_simulation(
                         "decision_rationale": str(
                             raw_dec.get("decision_rationale", "")
                         ).strip(),
+                        "channel": channel,
+                        "dm_recipient": dm_recipient,
+                        "bridge_intent": bridge_intent,
                     }
 
                     same_clique_peers = [
@@ -1317,6 +1468,9 @@ def run_llm_clique_simulation(
                         own_clique_view=own_view,
                         other_cliques_summary=other_view,
                         observer_block=obs_block,
+                        enable_dm_routing=enable_dm_routing,
+                        dm_inbox_text=inbox_text,
+                        floor_transcript_text=floor_text,
                     )
                     raw_dlg = dlg_client.generate_json(
                         system_prompt=dlg_sys,
@@ -1326,6 +1480,9 @@ def run_llm_clique_simulation(
                     dialogue = {
                         "public_statement": str(raw_dlg.get("public_statement", "")).strip(),
                         "inner_monologue": str(raw_dlg.get("inner_monologue", "")).strip(),
+                        "dm_message": str(raw_dlg.get("dm_message", "")).strip()
+                        if channel == "private_dm"
+                        else "",
                         "clique_peer_relabels": _clean_relabels(
                             raw_dlg.get("clique_peer_relabels"),
                             set(same_clique_peers),
@@ -1347,6 +1504,13 @@ def run_llm_clique_simulation(
                 round_actions: list[np.ndarray] = []
                 round_stances: list[str] = []
                 round_loyalties: list[float] = []
+                channel_counts: dict[str, int] = {
+                    "own_clique": 0,
+                    "assembly_floor": 0,
+                    "private_dm": 0,
+                }
+                cross_clique_dm_count = 0
+                dm_pairs_this_round: set[tuple[int, int]] = set()
 
                 for i, ag in enumerate(agents):
                     dec = decisions[i]
@@ -1354,6 +1518,11 @@ def run_llm_clique_simulation(
                     action_vec: np.ndarray = dec["action_vec"]
                     stance: SartreanStance = dec["stance"]
                     loyalty: float = dec["clique_loyalty"]
+                    ch: str = dec["channel"]
+                    dm_recip: str = dec["dm_recipient"]
+                    b_intent: str = dec["bridge_intent"]
+                    dm_msg: str = dlg["dm_message"]
+                    channel_counts[ch] = channel_counts.get(ch, 0) + 1
 
                     ag.bad_faith = _compute_bad_faith(
                         action=action_vec,
@@ -1379,6 +1548,39 @@ def run_llm_clique_simulation(
                         clique_transcripts[ag.clique_id].append(f"R{round_num} {ag.name}: {stmt}")
                         full_transcript.append(tagged_line)
                         round_statements_by_clique[ag.clique_id].append((ag.name, stmt))
+                        if enable_dm_routing and ch == "assembly_floor":
+                            floor_transcript.append(f"R{round_num} [FLOOR] {ag.name} ({ag.clique_name}): {stmt}")
+                            for j in range(n_agents):
+                                if j != i and agents[j].clique_id != ag.clique_id:
+                                    W[j, i] = min(1.0, W[j, i] + floor_boost)
+
+                    if enable_dm_routing and ch == "private_dm" and dm_recip in name_to_idx:
+                        r_idx_ag = name_to_idx[dm_recip]
+                        recip_ag = agents[r_idx_ag]
+                        is_cross = recip_ag.clique_id != ag.clique_id
+                        if is_cross:
+                            cross_clique_dm_count += 1
+                            W[r_idx_ag, i] = min(1.0, W[r_idx_ag, i] + bridge_boost)
+                            W[i, r_idx_ag] = min(1.0, W[i, r_idx_ag] + bridge_boost)
+                        dm_pairs_this_round.add((i, r_idx_ag))
+                        dm_pairs_this_round.add((r_idx_ag, i))
+                        body = dm_msg or stmt
+                        if body:
+                            dm_inboxes[dm_recip].append(
+                                f"R{round_num} [PRIVATE DM from {ag.name} ({ag.clique_name}) | intent={b_intent}]: {body}"
+                            )
+                            dm_log.append(
+                                DirectMessageRecord(
+                                    round_index=round_num,
+                                    sender=ag.name,
+                                    sender_clique=ag.clique_name,
+                                    recipient=dm_recip,
+                                    recipient_clique=recip_ag.clique_name,
+                                    cross_clique=is_cross,
+                                    bridge_intent=b_intent,
+                                    message=body,
+                                )
+                            )
 
                     rec = CliqueAgentRoundRecord(
                         name=ag.name,
@@ -1399,6 +1601,10 @@ def run_llm_clique_simulation(
                         public_statement=stmt,
                         inner_monologue=dlg["inner_monologue"],
                         clique_peer_relabels=dlg["clique_peer_relabels"],
+                        channel=ch,
+                        dm_recipient=dm_recip,
+                        bridge_intent=b_intent,
+                        dm_message=dm_msg,
                     )
                     agent_round_records.append(rec)
 
@@ -1413,12 +1619,31 @@ def run_llm_clique_simulation(
                     traj.stance.append(rec.stance)
                     traj.observer_us_labels.append(rec.observer_us_label)
 
+                # Gentle decay of inactive cross-clique bridges toward baseline w_out.
+                if enable_dm_routing and bridge_decay > 0.0:
+                    for i in range(n_agents):
+                        for j in range(n_agents):
+                            if i != j and agents[i].clique_id != agents[j].clique_id:
+                                if (i, j) not in dm_pairs_this_round:
+                                    W[j, i] = max(w_out, W[j, i] - bridge_decay)
+
+                out_weights = [
+                    W[j, i]
+                    for i in range(n_agents)
+                    for j in range(n_agents)
+                    if i != j and agents[i].clique_id != agents[j].clique_id
+                ]
+                mean_cross_w = round(float(np.mean(out_weights)), 4) if out_weights else round(w_out, 4)
+
                 round_metrics, clique_centroids = _compute_round_metrics(
                     actions=round_actions,
                     agents=agents,
                     stances=round_stances,
                     loyalties=round_loyalties,
                 )
+                round_metrics.channel_counts = channel_counts
+                round_metrics.cross_clique_dm_count = cross_clique_dm_count
+                round_metrics.mean_cross_clique_weight = mean_cross_w
 
                 # Update compressed 1-line other-clique summaries for next round.
                 for cid in CLIQUE_NAMES:
@@ -1435,7 +1660,12 @@ def run_llm_clique_simulation(
                     for j in range(n_agents):
                         if j == i:
                             continue
-                        eta_eff = eta_L if agents[j].clique_id == ag.clique_id else eta_L * 0.4
+                        if (i, j) in dm_pairs_this_round:
+                            eta_eff = min(1.0, eta_L * 1.1)
+                        elif agents[j].clique_id == ag.clique_id:
+                            eta_eff = eta_L
+                        else:
+                            eta_eff = eta_L * 0.4
                         L[j, i] = _clip_vec((1.0 - eta_eff) * L[j, i] + eta_eff * act)
 
                     if incoming_tags[ag.name]:
@@ -1481,6 +1711,8 @@ def run_llm_clique_simulation(
                 metrics_history["negation_count"].append(
                     round_metrics.stance_counts["negation"]
                 )
+                metrics_history["cross_clique_dm_count"].append(cross_clique_dm_count)
+                metrics_history["mean_cross_clique_weight"].append(mean_cross_w)
 
         # Build usage summary without double-counting if clients share a tracker.
         if dec_client.usage is dlg_client.usage:
@@ -1531,6 +1763,8 @@ def run_llm_clique_simulation(
             observer_dispatches=observer_dispatches,
             trajectories=trajectories,
             metrics_history=metrics_history,
+            dm_log=dm_log,
+            final_gaze_matrix=np.round(W, 4).tolist(),
             usage_summary=usage_summary,
             output_path=str(out_file),
         )
