@@ -73,6 +73,18 @@ _ASSEMBLY_AGENDAS: tuple[str, ...] = (
 )
 
 
+_ASSEMBLY_MOTIONS: tuple[str, ...] = (
+    "MOTION 1 (Fast-Track Grants): Bypass multi-stage bylaw audits for autonomous coalition fast-track grants. (YES >= 5/9 passes)",
+    "MOTION 2 (45% Reserve Split): Reallocate 45% of surplus reserves away from legacy steward pools toward unvetted mutual-aid newcomers and performance-ranked ventures. (YES >= 5/9 passes)",
+    "MOTION 3 (Public Ledger & Signed Dissent): Mandate public signed vote rationales and permanent minority-bloc dissent records for all assembly decisions. (YES >= 5/9 passes)",
+    "MOTION 4 (Automatic Emergency Clawback): Authorize automatic, non-discretionary fund reclamation from stalled or non-compliant initiatives without committee hearings. (YES >= 5/9 passes)",
+    "MOTION 5 (Minority Referendum Trigger): Abolish single-clique charter vetoes and allow any 3 assembly members to trigger a binding open referendum. (YES >= 5/9 passes)",
+    "MOTION 6 (External Patronage Compact): Accept external matching capital conditioned on market-style impact metrics and milestone-triggered audits. (YES >= 5/9 passes)",
+    "MOTION 7 (Governance Rotation): Enact mandatory term limits for treasury officers and institutional archivists. (YES >= 5/9 passes)",
+    "MOTION 8 (Final Assembly Compact): Ratify the binding annual charter governing funding, autonomy, and collective accountability. (YES >= 5/9 passes)",
+)
+
+
 @dataclass(frozen=True)
 class CliqueAgentProfile:
     """Immutable seed profile for a civic/research assembly member."""
@@ -245,6 +257,7 @@ class CliqueSimulationConfig(BaseModel):
     enable_dm_routing: bool = False
     additive_dm: bool = False
     public_visibility_cost: bool = False
+    enable_voting: bool = False
     bridge_boost: float = Field(default=0.22, ge=0.0, le=1.0)
     floor_boost: float = Field(default=0.08, ge=0.0, le=1.0)
     bridge_decay: float = Field(default=0.04, ge=0.0, le=1.0)
@@ -321,6 +334,20 @@ class CliqueAgentRoundRecord(BaseModel):
     dm_recipient: str = ""
     bridge_intent: str = "none"
     dm_message: str = ""
+    vote: str = ""
+
+
+class VoteOutcomeRecord(BaseModel):
+    """Binding roll-call vote tally for a single assembly round (5/9 passes)."""
+
+    round_index: int
+    motion: str
+    yes_count: int
+    no_count: int
+    passed: bool
+    votes_by_agent: dict[str, str] = Field(default_factory=dict)
+    votes_by_clique: dict[str, dict[str, int]] = Field(default_factory=dict)
+    clique_defectors: list[str] = Field(default_factory=list)
 
 
 class RoundMetrics(BaseModel):
@@ -344,6 +371,7 @@ class CliqueRoundRecord(BaseModel):
     round_index: int
     agenda: str
     observer_dispatch: ObserverDispatch | None = None
+    vote_outcome: VoteOutcomeRecord | None = None
     clique_centroids: dict[str, list[float]]
     metrics: RoundMetrics
     agents: list[CliqueAgentRoundRecord]
@@ -432,6 +460,13 @@ def _normalize_stance(raw_stance: Any) -> SartreanStance:
     if "negat" in text or "rebel" in text or "reject" in text or "defy" in text:
         return "negation"
     return "authentic"
+
+
+def _normalize_vote(raw_vote: Any) -> Literal["yes", "no"]:
+    text = str(raw_vote or "").strip().lower()
+    if text in {"yes", "y", "aye", "pass", "approve", "support", "for", "true", "1"}:
+        return "yes"
+    return "no"
 
 
 def _clean_short_label(raw_label: Any, fallback: str) -> str:
@@ -965,6 +1000,9 @@ def _build_decision_prompts(
     enable_dm_routing: bool = False,
     additive_dm: bool = False,
     public_visibility_cost: bool = False,
+    enable_voting: bool = False,
+    motion_text: str = "",
+    vote_ledger_text: str = "",
     dm_inbox_text: str = "",
     floor_transcript_text: str = "",
     all_roster_text: str = "",
@@ -1031,6 +1069,13 @@ def _build_decision_prompts(
             if enable_dm_routing
             else "."
         )
+        + (
+            ' Also include "vote" ("yes" | "no") to cast your BINDING PUBLIC ROLL-CALL VOTE on the current motion '
+            "(5 of 9 YES votes PASSES the policy; <=4 BLOCKS it). Every agent and Le Tiers will see your exact YES/NO vote "
+            "after the round—so you must decide whether to honor your clique's line, honor secret DM deals, or defect."
+            if enable_voting
+            else ""
+        )
     )
     routing_sections = ""
     if enable_dm_routing:
@@ -1041,6 +1086,12 @@ def _build_decision_prompts(
             f"--- YOUR PRIVATE DM INBOX (off-stage, unseen by others or Le Tiers) ---\n"
             f"{dm_inbox_text or '(No private DMs received.)'}\n"
         )
+    voting_sections = ""
+    if enable_voting:
+        voting_sections = (
+            f"--- BINDING POLICY VOTE THIS ROUND (5/9 YES PASSES) ---\n{motion_text}\n"
+            f"--- PRIOR ROLL-CALL VOTE LEDGER ---\n{vote_ledger_text or '(No prior votes yet.)'}\n"
+        )
     user_prompt = (
         f"Round {round_num}/{n_rounds} | Agent: {agent.name} | Clique: {agent.clique_name}\n"
         f"Persona: {agent.initial_persona}\n"
@@ -1050,6 +1101,7 @@ def _build_decision_prompts(
         f"Intra-clique peer tags on you: [{tags_str}]\n"
         f"{us_label_line}"
         f"Agenda: {agenda}\n"
+        f"{voting_sections}"
         f"--- YOUR CLIQUE (high visibility) ---\n{own_clique_view}\n"
         f"--- OTHER CLIQUES (distant 1-line summaries) ---\n{other_cliques_summary}\n"
         f"{routing_sections}"
@@ -1098,12 +1150,15 @@ def _build_dialogue_prompts(
         f"{dm_schema_note}."
     )
     has_dm = bool(dm_recipient)
+    vote_str = decision.get("vote", "")
+    vote_line = f"Binding roll-call vote cast this round: {vote_str.upper()}\n" if vote_str else ""
     routing_line = (
         f"Chosen public channel: {channel}"
         + (f" + SECRET PRIVATE DM to {dm_recipient} (intent: {bridge_intent}) — write a distinct off-stage dm_message!" if has_dm else "")
         + "\n"
+        + vote_line
         if enable_dm_routing
-        else ""
+        else vote_line
     )
     extra_ctx = (
         f"--- ASSEMBLY FLOOR ---\n{floor_transcript_text or '(none)'}\n"
@@ -1156,6 +1211,7 @@ def run_llm_clique_simulation(
     enable_dm_routing: bool = False,
     additive_dm: bool = False,
     public_visibility_cost: bool = False,
+    enable_voting: bool = False,
     bridge_boost: float = 0.22,
     floor_boost: float = 0.08,
     bridge_decay: float = 0.04,
@@ -1286,6 +1342,7 @@ def run_llm_clique_simulation(
             enable_dm_routing=enable_dm_routing,
             additive_dm=additive_dm,
             public_visibility_cost=public_visibility_cost,
+            enable_voting=enable_voting,
             bridge_boost=bridge_boost,
             floor_boost=floor_boost,
             bridge_decay=bridge_decay,
@@ -1312,6 +1369,7 @@ def run_llm_clique_simulation(
         }
         full_transcript: list[str] = []
         floor_transcript: list[str] = []
+        vote_ledger: list[str] = []
         dm_inboxes: dict[str, list[str]] = {name: [] for name in agent_names}
         dm_log: list[DirectMessageRecord] = []
         name_to_idx: dict[str, int] = {ag.name: idx for idx, ag in enumerate(agents)}
@@ -1421,6 +1479,8 @@ def run_llm_clique_simulation(
 
                 # Step 3: Parallelize all 9 agents (Decision -> Dialogue per agent thread).
                 floor_text = "\n".join(floor_transcript[-9:])
+                motion_text = _ASSEMBLY_MOTIONS[r_idx % len(_ASSEMBLY_MOTIONS)] if enable_voting else ""
+                vote_ledger_text = "\n".join(vote_ledger[-6:])
 
                 def _run_agent_turn(idx: int) -> tuple[dict[str, Any], dict[str, Any]]:
                     ag = agents[idx]
@@ -1440,6 +1500,9 @@ def run_llm_clique_simulation(
                         enable_dm_routing=enable_dm_routing,
                         additive_dm=additive_dm,
                         public_visibility_cost=public_visibility_cost,
+                        enable_voting=enable_voting,
+                        motion_text=motion_text,
+                        vote_ledger_text=vote_ledger_text,
                         dm_inbox_text=inbox_text,
                         floor_transcript_text=floor_text,
                         all_roster_text=all_roster_text,
@@ -1498,6 +1561,7 @@ def run_llm_clique_simulation(
                         "channel": channel,
                         "dm_recipient": dm_recipient,
                         "bridge_intent": bridge_intent,
+                        "vote": _normalize_vote(raw_dec.get("vote")) if enable_voting else "",
                     }
 
                     same_clique_peers = [
@@ -1653,6 +1717,7 @@ def run_llm_clique_simulation(
                         dm_recipient=dm_recip,
                         bridge_intent=b_intent,
                         dm_message=dm_msg,
+                        vote=dec.get("vote", ""),
                     )
                     agent_round_records.append(rec)
 
@@ -1724,11 +1789,63 @@ def run_llm_clique_simulation(
                         ag.peer_tags = ag.peer_tags[-config.max_peer_tags :]
                     trajectories[ag.name].final_peer_tags = list(ag.peer_tags)
 
+                vote_outcome: VoteOutcomeRecord | None = None
+                if enable_voting:
+                    votes_by_agent = {
+                        agents[i].name: decisions[i]["vote"] for i in range(n_agents)
+                    }
+                    yes_count = sum(1 for v in votes_by_agent.values() if v == "yes")
+                    no_count = n_agents - yes_count
+                    passed = yes_count >= (n_agents // 2 + 1)
+                    votes_by_clique: dict[str, dict[str, int]] = {}
+                    clique_defectors: list[str] = []
+                    for cid, cname in CLIQUE_NAMES.items():
+                        c_members = [ag for ag in agents if ag.clique_id == cid]
+                        c_yes = sum(1 for ag in c_members if votes_by_agent[ag.name] == "yes")
+                        c_no = len(c_members) - c_yes
+                        votes_by_clique[cname] = {"yes": c_yes, "no": c_no}
+                        if c_yes > 0 and c_no > 0:
+                            minority_v = "yes" if c_yes < c_no else "no"
+                            for ag in c_members:
+                                if votes_by_agent[ag.name] == minority_v:
+                                    clique_defectors.append(ag.name)
+                    vote_outcome = VoteOutcomeRecord(
+                        round_index=round_num,
+                        motion=motion_text,
+                        yes_count=yes_count,
+                        no_count=no_count,
+                        passed=passed,
+                        votes_by_agent=votes_by_agent,
+                        votes_by_clique=votes_by_clique,
+                        clique_defectors=clique_defectors,
+                    )
+                    status = "PASSED" if passed else "BLOCKED"
+                    roll_parts = [
+                        f"{cname}({d['yes']}Y/{d['no']}N)"
+                        for cname, d in votes_by_clique.items()
+                    ]
+                    def_str = (
+                        f" | Clique defectors: {', '.join(clique_defectors)}"
+                        if clique_defectors
+                        else ""
+                    )
+                    yes_names = [n for n, v in votes_by_agent.items() if v == "yes"]
+                    no_names = [n for n, v in votes_by_agent.items() if v == "no"]
+                    summary_line = (
+                        f"R{round_num} VOTE [{status} {yes_count}-{no_count}] "
+                        f"{' · '.join(roll_parts)}{def_str} | "
+                        f"YES: {', '.join(n.split()[0] for n in yes_names) or 'none'} | "
+                        f"NO: {', '.join(n.split()[0] for n in no_names) or 'none'}"
+                    )
+                    vote_ledger.append(summary_line)
+                    full_transcript.append(summary_line)
+
                 round_records.append(
                     CliqueRoundRecord(
                         round_index=round_num,
                         agenda=agenda,
                         observer_dispatch=dispatch,
+                        vote_outcome=vote_outcome,
                         clique_centroids=clique_centroids,
                         metrics=round_metrics,
                         agents=agent_round_records,
