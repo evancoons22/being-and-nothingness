@@ -29,13 +29,15 @@ if _SYSTEM_ENV_PATH.is_file():
 load_dotenv()
 
 # Approximate USD pricing per 1M tokens (input, output).
+# DeepSeek uses its higher peak-hour rate, so estimates err on the expensive side.
 _MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
+    "gemini-3.5-flash-lite": (0.30, 2.50),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.5-flash-lite": (0.10, 0.40),
     "gemini-2.5-pro": (1.25, 10.00),
     "gemini-2.0-flash": (0.10, 0.40),
     "gemini-1.5-flash": (0.075, 0.30),
-    "deepseek-chat": (0.27, 1.10),
+    "deepseek-chat": (0.30, 1.20),
     "deepseek-reasoner": (0.55, 2.19),
 }
 _DEFAULT_PRICING_PER_1M: tuple[float, float] = (0.20, 0.80)
