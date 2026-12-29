@@ -32,6 +32,7 @@ load_dotenv()
 # DeepSeek uses its higher peak-hour rate, so estimates err on the expensive side.
 _MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
     "gemini-3.5-flash-lite": (0.30, 2.50),
+    "gemini-3.1-flash-lite": (0.25, 1.50),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.5-flash-lite": (0.10, 0.40),
     "gemini-2.5-pro": (1.25, 10.00),
@@ -238,7 +239,9 @@ class GeminiDecisionClient:
                 usage_meta = data.get("usageMetadata", {})
                 self.usage.record(
                     prompt_tokens=int(usage_meta.get("promptTokenCount", 0)),
-                    completion_tokens=int(usage_meta.get("candidatesTokenCount", 0)),
+                    # Thinking tokens are billed as output but reported separately.
+                    completion_tokens=int(usage_meta.get("candidatesTokenCount", 0))
+                    + int(usage_meta.get("thoughtsTokenCount", 0)),
                     model=self.model,
                 )
 

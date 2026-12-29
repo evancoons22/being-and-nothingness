@@ -373,6 +373,8 @@ def main() -> None:
   <p class="subtitle">A 15-simulation study of what happens to echo-chamber cliques when an outside observer singles one out, while agents can whisper off-stage and vote on the record.</p>
   <p class="meta-links"><a href="https://github.com/evancoons22/being-and-nothingness" target="_blank" rel="noopener noreferrer">github.com/evancoons22/being-and-nothingness</a></p>
 
+  <p class="caption">This is the project's first write-up, kept as it was. A later <a href="study_results.md">controlled study</a> tested its claims without theory in the prompts and did not confirm all of them. See the <a href="index.html">current paper</a>.</p>
+
   <h2>The Question</h2>
   <p>
     In <em>Being and Nothingness</em>, Jean-Paul Sartre argues that we become fixed objects for ourselves under another's gaze (<em>le regard</em>), and that an outside observer (<em>le Tiers</em>, the Third) can flatten a group of individuals into a single collective "us-object" simply by naming and stereotyping them from the outside.
@@ -505,7 +507,7 @@ def main() -> None:
 </body>
 </html>
 """
-    for target in (Path("results/bw_research_writeup.html"), Path("docs/index.html")):
+    for target in (Path("results/bw_research_writeup.html"), Path("docs/first_simulation.html")):
         target.write_text(doc, encoding="utf-8")
         print(f"Wrote {target} ({len(doc):,} bytes)")
 

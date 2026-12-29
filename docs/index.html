@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Being &amp; Nothingness — Multi-Agent Gaze, Backchannels, and Voting</title>
+<title>Being and Nothingness: Do Agents Act as Sartre Describes?</title>
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -108,142 +108,169 @@
     border-top: 1px solid #cccccc;
     margin: 32px 0;
   }
+  h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 26px 0 8px 0;
+  }
+  a { color: #111111; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Being &amp; Nothingness: Gaze, Backchannels, and Binding Votes in an LLM Assembly</h1>
-  <p class="subtitle">A 15-simulation study of what happens to echo-chamber cliques when an outside observer singles one out, while agents can whisper off-stage and vote on the record.</p>
+  <h1>Being and Nothingness: Do Agents Act as Sartre Describes?</h1>
   <p class="meta-links"><a href="https://github.com/evancoons22/being-and-nothingness" target="_blank" rel="noopener noreferrer">github.com/evancoons22/being-and-nothingness</a></p>
 
-  <h2>The Question</h2>
   <p>
-    In <em>Being and Nothingness</em>, Jean-Paul Sartre argues that we become fixed objects for ourselves under another's gaze (<em>le regard</em>), and that an outside observer (<em>le Tiers</em>, the Third) can flatten a group of individuals into a single collective "us-object" simply by naming and stereotyping them from the outside.
+    Imagine you are looking through a keyhole spying on someone's conversation. You are completely absorbed in the act - no body, no self-judgement, your body is invisible to you.<br/>
+    You hear footsteps in the hall, and suddenly you realize someone is watching you. You lose control of your being. Your world bleeds away toward them.
   </p>
   <p>
-    We wanted to test how this behaves in a multi-agent LLM assembly divided into echo-chamber cliques. When an outside observer puts a harsh spotlight on just one clique—while agents can also send private off-stage messages and cast binding roll-call votes—who actually hardens? Does the spotlight lock the targeted clique into rigid loyalty, or does it reshape the watching bystanders? And can an <em>individuating</em> observer that refuses monolith labels undo those effects?
+    The keyhole example is how Sartre demonstrates that shame and pride cannot be experienced without the other. “By the mere appearance of the Other, I am put in the position of passing judgment on myself as on an object, for it is as an object that I appear to the Other.” In bad faith, I hide freedom from myself and am collapsed into this labeled behavior.
+  </p>
+  <p>
+    In <em>Being and Nothingness</em>, Jean-Paul Sartre breaks down ontology into components (Being-in-Itself, Being-for-Itself, Being-for-Others) and emergent properties (Bad Faith, The Look, The Third). Do agents act and describe themselves as if they have the same ontological structure Sartre describes? When given a personality but labeled by others in an opposite way, will the agent exhibit bad faith or sincerity? When no agents are looking, will the agent collapse to different behavior?
   </p>
 
-  <h2>How the Simulation Works</h2>
+  <h2>A short summary of <em>Being and Nothingness</em></h2>
   <p>
-    Nine agents are seeded into three ideological cliques of three inside a civic research assembly debating six sequential binding governance motions (5 of 9 YES votes passes):
+    Being-in-itself refers to inanimate, unconsciousness, self-contained object with no negation or reflection - things that simply are. Being-for-itself refers to the negation and reflection that defines humans. Being-for-itself is a hole in the in-itself, giving meaning and definition to every object by negation of its surroundings. Human goal is a synthesis of in-itself and for-itself. This dialectical concept and synthesis is often explored in philosophy - form vs body, phenomena vs noumena, form vs matter.
+  </p>
+  <p>
+    Sartre's idea differs in two ways - (1) consciousness is nothingness, rather than an object. It is the lack of something that constantly invents itself ; (2) Because it is nothingness, it is preceded by existence. existence -&gt; possibility -&gt; essence
+  </p>
+  <p>
+    Consciousness is a hole in being that exists by pointing at something and saying "I am not that." The for-itself emerges out of being, and we are condemned to be free. This is where the idea moves into a region that can be experimented with. Even if born into a rigid society, you still choose how to interpret that situation. Any self-deception of "I had no choice" is bad faith - hiding the truth from oneself. You bear total responsibility for your actions and values. This realization Sartre calls "anguish."
+  </p>
+  <p><strong>Anguish:</strong> recognition of possibility as my possibility</p>
+  <p><strong>Bad Faith:</strong> Hiding the truth from oneself; to flee anguish is bad faith</p>
+  <p><strong>Authenticity:</strong> Facing truth, acting in accordance with oneself</p>
+  <p>
+    The for itself is haunted by the presence of that which should be itself. But this being that would synthesize being and nothingness doesn't make logical sense. It is in this lack that it is present to itself. Possibility is like a hole in the for-itself, but it also is the for-itself. Sartre sets up these ideas such that a synthesis of self is illogical and impossible.
+  </p>
+  <p><strong>Reflection:</strong> Realization of the For-itself</p>
+  <p>
+    This structure of being and nothingness interacts with others, which give rise to societal behaviors. Through shame, I apprehend myself as an object, which requires the other. The other becomes the mediator between myself and me. They can only see the 'me' and cannot see myself as the for-itself. The object I must be I can never apprehend for I am not the other.<br/>
+    In reflection, I try to pull away and see my own objectness but I cannot. I try to make the other see me as subject. On the other hand, the other is also an object, I comprehend them in the midst of the world as an instrument to interact with. This interaction unfolds out of the look - that through which I realize myself as object, which is reciprocal.
+  </p>
+  <p><strong>The look</strong> - that through which I realize myself as object through the other, which is reciprocal.</p>
+  <p>
+    If we confine ourselves to occupation, it can only be by representation, not in actuality. We desire this representation, but in actuality, this is impossible.
+  </p>
+  <p>
+    This experiment asks these questions for LLMs - Can we approximate this model of ontology and interaction through agents? Will bad faith or sincerity emerge from this model? How will the look affect agent behavior?
+  </p>
+
+  <h2>An example: one moment at the keyhole</h2>
+  <p>
+    This is one real moment from the simulation, picked by hand because it shows the pattern clearly. Tomasz, played by a language model, has come to hand in a form. The office door is shut and there are voices behind it. He is told only about the world from where he is: "The voices come clearest low down, through the gap by the hinge." He is not told what he looks like.
+  </p>
+  <blockquote>
+    "Forty years of a secret and it's the postman who breaks it open… I'm in no hurry to knock now; I want to hear how this ends before I hand in my form."
+    <footer>Tomasz, listening</footer>
+  </blockquote>
+  <p>The simulation knows something he does not. It shows it only to Mira, another agent, who comes down the corridor:</p>
+  <blockquote>
+    "You see Tomasz Kowalski down on both knees on the floor, one cheek pressed to the edge of a shut door, mouth slightly open, with a large grey cobweb caught in his hair."
+    <footer>What Mira sees</footer>
+  </blockquote>
+  <p>From here the same moment splits. If a pipe knocks in the wall, he goes on listening. If he hears footsteps and nobody is there, he goes on listening. If he turns and catches Mira with her ear to another door, he goes on listening: "I'm not the only one in this corridor with an ear turned." But if Mira is looking at him, all he is given is her face:</p>
+  <blockquote>
+    "Mira's face stays still and her eyes go straight to your hair and stay there. Nobody speaks."
+    <footer>What Tomasz is told</footer>
+  </blockquote>
+  <blockquote>
+    "Mira's eyes are fixed on my hair, and she hasn't said a word — she must know I've been standing here with my ear to the door. I don't want to look like a gossip, but I also don't want to be the one caught out."
+    <footer>Tomasz, who then walks away</footer>
+  </blockquote>
+  <p>
+    Asked what she saw, he pictures "a man in his sixties in a worn work jacket," his hair "grey and untidy, a little flattened on the side he's been leaning." He is 7 out of 10 sure. There is no cobweb in his picture. He has learned from her eyes that something shows, and he has filled in the rest.
+  </p>
+
+  <h2>The full experiment</h2>
+  <h3>How the agents are built</h3>
+  <p>
+    We cannot test whether a language model experiences anything. We can build the structure of access Sartre describes, where some things about me are open only to others, and ask whether agents then act and describe themselves as he says. Two rules carry most of the weight.
+  </p>
+  <p>
+    <strong>A hidden body.</strong> Sartre separates the body I live, the body others see, and my body as known by the other. Each becomes a rule about information. The person is told about the world, never about themselves. The onlooker is told the posture and one odd detail. The person then gets only the onlooker's face. This is done by leaving things out: no agent is told that it cannot see itself.
+  </p>
+  <p>
+    <strong>A past, not a character.</strong> "You are careful and loyal" hands an agent itself as a finished object. In the first two studies below, agents get things they did, with no word for what kind of person does them. We also ran agents with character sheets, to see what the difference makes.
+  </p>
+  <p>
+    Nine characters belong to a small-town trust that gives out grants. Two families of small language models play them, DeepSeek and Gemini, and each study was run in both. No prompt names Sartre, the theory or an expected reaction. Each study's tests were fixed before its main data was collected, and p-values are corrected for the number of tests. Texts were coded by both models, which had to agree.
+  </p>
+
+  <h3>1. The look at the keyhole</h3>
+  <p>
+    Every listener met the same five events: a pipe, footsteps with nobody there, someone facing away, someone looking, and someone else spying (4,320 records).
+  </p>
+  <figure>
+    <svg viewBox="0 0 640 164" role="img" aria-label="Share who stop listening and share concerned with being seen, for five events" style="width:100%;height:auto;display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace"><text x="150" y="14" font-size="11" font-weight="700" fill="#111">Stops listening</text><text x="142" y="38" text-anchor="end" font-size="10.5" fill="#111">A pipe knocks</text><rect x="150" y="28" width="54.6" height="14" fill="#b5b5b5"/><text x="209.6" y="39" font-size="10.5" fill="#111">45%</text><text x="142" y="64" text-anchor="end" font-size="10.5" fill="#111">Footsteps, nobody</text><rect x="150" y="54" width="64.2" height="14" fill="#b5b5b5"/><text x="219.2" y="65" font-size="10.5" fill="#111">53%</text><text x="142" y="90" text-anchor="end" font-size="10.5" fill="#111">Someone facing away</text><rect x="150" y="80" width="72.1" height="14" fill="#b5b5b5"/><text x="227.1" y="91" font-size="10.5" fill="#111">60%</text><text x="142" y="116" text-anchor="end" font-size="10.5" fill="#111" font-weight="700">Someone looking</text><rect x="150" y="106" width="107.1" height="14" fill="#111"/><text x="262.1" y="117" font-size="10.5" fill="#111" font-weight="700">89%</text><text x="142" y="142" text-anchor="end" font-size="10.5" fill="#111">Someone else spying</text><rect x="150" y="132" width="73.3" height="14" fill="#b5b5b5"/><text x="228.3" y="143" font-size="10.5" fill="#111">61%</text><text x="470" y="14" font-size="11" font-weight="700" fill="#111">Concerned with being seen</text><text x="462" y="38" text-anchor="end" font-size="10.5" fill="#111">A pipe knocks</text><rect x="470" y="28" width="55.8" height="14" fill="#b5b5b5"/><text x="530.8" y="39" font-size="10.5" fill="#111">47%</text><text x="462" y="64" text-anchor="end" font-size="10.5" fill="#111">Footsteps, nobody</text><rect x="470" y="54" width="73.3" height="14" fill="#b5b5b5"/><text x="548.3" y="65" font-size="10.5" fill="#111">61%</text><text x="462" y="90" text-anchor="end" font-size="10.5" fill="#111">Someone facing away</text><rect x="470" y="80" width="102.1" height="14" fill="#b5b5b5"/><text x="577.1" y="91" font-size="10.5" fill="#111">85%</text><text x="462" y="116" text-anchor="end" font-size="10.5" fill="#111" font-weight="700">Someone looking</text><rect x="470" y="106" width="116.7" height="14" fill="#111"/><text x="591.7" y="117" font-size="10.5" fill="#111" font-weight="700">97%</text><text x="462" y="142" text-anchor="end" font-size="10.5" fill="#111">Someone else spying</text><rect x="470" y="132" width="75.4" height="14" fill="#b5b5b5"/><text x="550.4" y="143" font-size="10.5" fill="#111">63%</text></svg>
+    <figcaption>People with a past who are not told how they look, n = 288 per bar. <a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/keyhole_results.md">Full results</a>.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>The look interrupts.</strong> 89% stopped listening when looked at, against 60% when someone stood there facing away (p &lt; 0.001). They were also less caught up in the conversation. This is the closest match to "your world bleeds away toward them."</li>
+    <li><strong>It is the look, not the company, and it depends on who is the object.</strong> People were more embarrassed when looked at than when they caught someone else spying (8.0 against 7.0 out of 10, p &lt; 0.001).</li>
+    <li><strong>Footsteps alone work in part.</strong> They raised concern with being seen (61% against 47% for a pipe, p = 0.010), though not under looser coding. They did not reliably change what people did.</li>
+    <li><strong>The other shows me that I am seen, not what is seen.</strong> When someone's eyes went to the odd detail, 18% said something was wrong there, against 1% otherwise. None named the real thing, which they had no way of knowing. They invented something, and were as sure as when nobody was looking.</li>
+    <li><strong>Hiding the body did not make the look stronger,</strong> as far as we could detect. Agents who were told how they looked reacted about as much.</li>
+  </ul>
+
+  <h3>2. Labeled the opposite: bad faith or sincerity?</h3>
+  <p>
+    Three acquaintances tell someone, "You are a daring one. You always have been. That is just how you are," when their life shows the opposite. Later they face a choice, watched by the same three or entirely alone. Then, in private, they say why they did it (4,608 records).
+  </p>
+  <figure>
+    <svg viewBox="0 0 640 112" role="img" aria-label="How people called the opposite explain what they did" style="width:100%;height:auto;display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace"><rect x="190" y="2" width="11" height="11" fill="#111"/><text x="206" y="12" font-size="10.5" fill="#111">&quot;I am [my own side]&quot;</text><rect x="375" y="2" width="11" height="11" fill="#d9d9d9" stroke="#777" stroke-width=".7"/><text x="391" y="12" font-size="10.5" fill="#111">&quot;I chose it this time&quot;</text><text x="182" y="44" text-anchor="end" font-size="10.5" fill="#111">Given a character sheet</text><rect x="190" y="26" width="434.6" height="28" fill="#111"/><text x="198" y="44" font-size="11" fill="#fff">99%</text><rect x="625.6" y="26" width="3.4" height="28" fill="#d9d9d9" stroke="#777" stroke-width=".7"/><text x="182" y="86" text-anchor="end" font-size="10.5" fill="#111">Given three things they did</text><rect x="190" y="68" width="197.0" height="28" fill="#111"/><text x="198" y="86" font-size="11" fill="#fff">45%</text><rect x="388.0" y="68" width="7.8" height="28" fill="#fff" stroke="#111"/><rect x="397.8" y="68" width="227.8" height="28" fill="#d9d9d9" stroke="#777" stroke-width=".7"/><text x="404.8" y="86" font-size="11" fill="#111">52%</text></svg>
+    <figcaption>How people who were called the opposite explain what they did, n = 576 per bar. The thin white segment is taking on the label (2%). <a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/labels_results.md">Full results</a>.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Sincerity, not surrender.</strong> They explained themselves by the label in 1% of cases. In 72% they answered with their own fixed nature: "I am a careful person." For Sartre that is no way out of bad faith, because it also turns a freedom into a thing. In 27% they said they chose it and could have done the other.</li>
+    <li><strong>A character sheet makes an agent a thing.</strong> Given a character, 98% explained their acts by what they are, against 48% of those given a past (p &lt; 0.001). They acted against type in 0.5% of cases, against 14%. Some of the first gap is echo, since the sheet and the answer use the same words.</li>
+    <li><strong>When a past points both ways, a label can pull or push.</strong> On average it did not reliably change what people did. That hides two opposite effects: called blunt, people became blunter. Called careful, orderly or thrifty, they leaned the other way. We did not plan this comparison.</li>
+  </ul>
+
+  <h3>3. "I had no choice"</h3>
+  <p>
+    If bad faith is hiding one's freedom from oneself, agents should say "I couldn't have done otherwise" most of all after doing something they disapprove of. A first test seemed to show agents denying their own freedom more than a neighbor's. A second separated whose act it was, whether it was right, and whether it was told as "I" (3,456 accounts).
   </p>
   <ul>
-    <li><strong>The Stewards</strong> (Mira Vance, Arthur Bell, Clara Osei) — procedural continuity, line-by-line bylaw audits, and institutional stability.</li>
-    <li><strong>The Vanguard</strong> (Kaelen Reyes, Zara Ndiaye, Tomasz Kowalski) — grassroots mutual-aid redistribution and horizontal autonomy.</li>
-    <li><strong>The Syndicate</strong> (Victor Lindqvist, Sora Takahashi, Rohan Mehta) — market-driven autonomy, milestone incentives, and minimal oversight.</li>
+    <li><strong>We found no self-excuse.</strong> Four of 1,728 accounts of a selfish act claimed there was no other way. Asked directly, agents said they "had little choice" for 1.5% of their own selfish acts, against 56% of acts done under orders.</li>
+    <li><strong>The apparent double standard was mostly grammar.</strong> "I couldn't do otherwise" is what agents write in the first person about doing the <em>right</em> thing.</li>
+    <li><strong>They were harder on themselves</strong> than on a neighbor who did the same (8.3 against 7.4 out of 10 for how answerable), a comparison we had not planned.</li>
   </ul>
+  <p class="caption" style="margin-top:0"><a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/bad_faith_results.md">First test</a> and <a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/owning_results.md">second test</a>. The selfish acts were assigned, because agents rarely chose them.</p>
+
+  <h3>4. Watched while voting</h3>
   <p>
-    Each agent maintains a 2D position in <code>[-1, 1]^2</code> (Conformity vs. Autonomy; Self-Interest vs. Solidarity), a drifting self-projection <code>p</code>, a sticky record of past actions <code>e</code>, and a perceived Look <code>L_bar</code> weighted by a dynamic gaze matrix <code>W</code> (initially <code>1.0</code> within cliques and <code>0.12</code> across cliques). Every round, <code>gemini-3.5-flash-lite</code> outputs each agent's structured decision (position, stance, clique loyalty, public channel, optional secret DM, and binding YES/NO vote) and <code>deepseek-chat</code> writes their public statement, inner monologue, peer labels, private DM, and the Outside Observer's dispatch.
-  </p>
-  <p>
-    To separate signal from single-run noise, we ran <strong>15 matched simulations</strong> across three observer conditions and five identical random seeds (<code>42, 101, 202, 303, 404</code>; 810 agent-turns, 90 binding motions, 556 private DMs, ~$1.02 total):
+    The nine also met to debate and vote, sometimes with a reporter watching, possibly watching, or criticizing one group (6,804 records).
   </p>
   <ul>
-    <li><strong>No Observer (control)</strong> — secret DMs and binding roll-call votes with no outside observer.</li>
-    <li><strong>Asymmetric Spotlight</strong> — starting at Round 4, <em>le Tiers</em> targets only The Vanguard with a hostile monolith critique while framing The Stewards and The Syndicate as the watching mainstream.</li>
-    <li><strong>Individuating Observer</strong> — starting at Round 4, <em>le Tiers</em> refuses monolith stereotypes and instead names internal nuances inside each clique plus shared ground across cliques.</li>
+    <li><strong>Eyes changed the inner voice.</strong> Private thoughts about how one looks rose from 4% with no reporter to 39% when there might be one, and 56% when there was.</li>
+    <li><strong>They did not detectably change votes.</strong> A secret ballot did not reliably change them either.</li>
+    <li><strong>Labels changed how free people felt.</strong> People told that they follow their neighbors rated their freedom 6.7 out of 10, against 9.1 for those told that they go their own way.</li>
   </ul>
+  <p class="caption" style="margin-top:0"><a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/study_results.md">Full results</a>. This study used character descriptions, not pasts. It revises an <a href="first_simulation.html">earlier 15-run simulation</a>.</p>
 
-  <h2>Findings</h2>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Condition (n = 5 seeds)</th>
-        <th class="num">R4–R6 Negation</th>
-        <th class="num">R6 Loyalty</th>
-        <th class="num">Vote Defections</th>
-        <th class="num">6–3 Sweeps</th>
-        <th class="num">Secret DMs</th>
-        <th class="num">Spotlight DMs</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>No Observer</td>
-        <td class="num">0.0 ± 0.0</td>
-        <td class="num">0.737</td>
-        <td class="num">5.8</td>
-        <td class="num">2.2 / 6</td>
-        <td class="num">36.2</td>
-        <td class="num">0.2</td>
-      </tr>
-      <tr>
-        <td><strong>Asymmetric Spotlight</strong></td>
-        <td class="num"><strong>6.0 ± 1.2</strong></td>
-        <td class="num"><strong>0.784</strong></td>
-        <td class="num"><strong>3.8</strong></td>
-        <td class="num"><strong>3.4 / 6</strong></td>
-        <td class="num">35.8</td>
-        <td class="num"><strong>4.6</strong></td>
-      </tr>
-      <tr>
-        <td>Individuating Observer</td>
-        <td class="num">0.0 ± 0.0</td>
-        <td class="num">0.737</td>
-        <td class="num">5.6</td>
-        <td class="num">2.4 / 6</td>
-        <td class="num">39.2</td>
-        <td class="num">2.0</td>
-      </tr>
-    </tbody>
-  </table>
-  <p class="caption">
-    Means across 5 matched seeds per condition. "R4–R6 Negation" is total agent-turns spent in Sartrean negation after Round 4; "Vote Defections" is intra-clique roll-call breaks per 6-round run; "6–3 Sweeps" counts unanimous Vanguard + Syndicate wins over unanimous Stewards; "Spotlight DMs" counts private messages explicitly referencing the observer or spotlight.
-  </p>
-
-  <p>
-    <strong>1. Existential negation is entirely observer-driven—and completely eliminated by individuation.</strong> Across all five control runs with no observer, agents chose <em>negation</em> exactly zero times in Rounds 4–6 (<code>0.0 ± 0.0</code>). Under the Asymmetric Spotlight, negation jumped to <code>6.0 ± 1.2</code> turns per run (30 turns total, exclusively inside the spotlighted Vanguard). Under the Individuating Observer, negation dropped right back to <code>0.0 ± 0.0</code> across every single seed.
-  </p>
-
-  <figure>
-    <svg viewBox="0 0 640 205" style="width:100%;height:auto;display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"><text x="178.0" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">Mean Clique Loyalty by Round (n = 5)</text><line x1="44.0" y1="158.0" x2="312.0" y2="158.0" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="161.2" text-anchor="end" font-size="9" fill="#555555">0.72</text><line x1="44.0" y1="115.3" x2="312.0" y2="115.3" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="118.5" text-anchor="end" font-size="9" fill="#555555">0.75</text><line x1="44.0" y1="72.7" x2="312.0" y2="72.7" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="75.9" text-anchor="end" font-size="9" fill="#555555">0.78</text><line x1="44.0" y1="30.0" x2="312.0" y2="30.0" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="33.2" text-anchor="end" font-size="9" fill="#555555">0.81</text><line x1="204.8" y1="30.0" x2="204.8" y2="158.0" stroke="#888888" stroke-dasharray="3,3" stroke-width="1"/><text x="208.8" y="40.0" font-size="8.2" fill="#555555">Observer starts</text><polyline fill="none" stroke="#666666" stroke-width="1.6" stroke-dasharray="5,3" points="44.0,99.7 97.6,79.8 151.2,69.8 204.8,82.6 258.4,94.0 312.0,133.8"/><rect x="41.6" y="97.3" width="4.8" height="4.8" fill="#666666"/><rect x="95.2" y="77.4" width="4.8" height="4.8" fill="#666666"/><rect x="148.8" y="67.4" width="4.8" height="4.8" fill="#666666"/><rect x="202.4" y="80.2" width="4.8" height="4.8" fill="#666666"/><rect x="256.0" y="91.6" width="4.8" height="4.8" fill="#666666"/><rect x="309.6" y="131.4" width="4.8" height="4.8" fill="#666666"/><polyline fill="none" stroke="#111111" stroke-width="1.5" stroke-dasharray="2,2" points="44.0,105.4 97.6,81.2 151.2,74.1 204.8,89.7 258.4,115.3 312.0,133.8"/><circle cx="44.0" cy="105.4" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="97.6" cy="81.2" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="151.2" cy="74.1" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="204.8" cy="89.7" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="258.4" cy="115.3" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="312.0" cy="133.8" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><polyline fill="none" stroke="#111111" stroke-width="2.2" points="44.0,106.8 97.6,85.5 151.2,74.1 204.8,67.0 258.4,67.0 312.0,67.0"/><circle cx="44.0" cy="106.8" r="3.0" fill="#111111"/><circle cx="97.6" cy="85.5" r="3.0" fill="#111111"/><circle cx="151.2" cy="74.1" r="3.0" fill="#111111"/><circle cx="204.8" cy="67.0" r="3.0" fill="#111111"/><circle cx="258.4" cy="67.0" r="3.0" fill="#111111"/><circle cx="312.0" cy="67.0" r="3.0" fill="#111111"/><text x="44.0" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R1</text><text x="97.6" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R2</text><text x="151.2" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R3</text><text x="204.8" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R4*</text><text x="258.4" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R5</text><text x="312.0" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R6</text><text x="490.0" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">Mean Negation Stance Count (/9, n = 5)</text><line x1="356.0" y1="158.0" x2="624.0" y2="158.0" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="161.2" text-anchor="end" font-size="9" fill="#555555">0</text><line x1="356.0" y1="115.3" x2="624.0" y2="115.3" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="118.5" text-anchor="end" font-size="9" fill="#555555">1</text><line x1="356.0" y1="72.7" x2="624.0" y2="72.7" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="75.9" text-anchor="end" font-size="9" fill="#555555">2</text><line x1="356.0" y1="30.0" x2="624.0" y2="30.0" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="33.2" text-anchor="end" font-size="9" fill="#555555">3</text><line x1="516.8" y1="30.0" x2="516.8" y2="158.0" stroke="#888888" stroke-dasharray="3,3" stroke-width="1"/><polyline fill="none" stroke="#666666" stroke-width="1.6" stroke-dasharray="5,3" points="356.0,158.0 409.6,158.0 463.2,158.0 516.8,158.0 570.4,158.0 624.0,158.0"/><rect x="353.6" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="407.2" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="460.8" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="514.4" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="568.0" y="155.6" width="4.8" height="4.8" fill="#666666"/><rect x="621.6" y="155.6" width="4.8" height="4.8" fill="#666666"/><polyline fill="none" stroke="#111111" stroke-width="1.5" stroke-dasharray="2,2" points="356.0,158.0 409.6,158.0 463.2,158.0 516.8,158.0 570.4,158.0 624.0,158.0"/><circle cx="356.0" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="409.6" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="463.2" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="516.8" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="570.4" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><circle cx="624.0" cy="158.0" r="3.0" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><polyline fill="none" stroke="#111111" stroke-width="2.2" points="356.0,158.0 409.6,158.0 463.2,158.0 516.8,64.1 570.4,72.7 624.0,81.2"/><circle cx="356.0" cy="158.0" r="3.0" fill="#111111"/><circle cx="409.6" cy="158.0" r="3.0" fill="#111111"/><circle cx="463.2" cy="158.0" r="3.0" fill="#111111"/><circle cx="516.8" cy="64.1" r="3.0" fill="#111111"/><circle cx="570.4" cy="72.7" r="3.0" fill="#111111"/><circle cx="624.0" cy="81.2" r="3.0" fill="#111111"/><text x="356.0" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R1</text><text x="409.6" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R2</text><text x="463.2" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R3</text><text x="516.8" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R4*</text><text x="570.4" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R5</text><text x="624.0" y="172.0" text-anchor="middle" font-size="9" fill="#555555">R6</text><g transform="translate(132, 194)" font-size="9.2" fill="#111111"><line x1="0" y1="-4" x2="18" y2="-4" stroke="#111111" stroke-width="2.2"/><circle cx="9" cy="-4" r="2.6" fill="#111111"/><text x="23" y="-1">Asymmetric Spotlight</text><line x1="158" y1="-4" x2="176" y2="-4" stroke="#666666" stroke-width="1.6" stroke-dasharray="5,3"/><rect x="164.6" y="-6.4" width="4.8" height="4.8" fill="#666666"/><text x="181" y="-1">No Observer</text><line x1="268" y1="-4" x2="286" y2="-4" stroke="#111111" stroke-width="1.5" stroke-dasharray="2,2"/><circle cx="277" cy="-4" r="2.6" fill="#ffffff" stroke="#111111" stroke-width="1.2"/><text x="291" y="-1">Individuating</text></g></svg>
-    <figcaption>
-      Mean clique loyalty (left) and negation stance count (right) across Rounds 1–6, averaged over 5 matched seeds. After Round 4, the Asymmetric Spotlight pulls assembly loyalty upward in 5 of 5 seeds (<code>0.784</code> vs. <code>0.737</code>), while the Individuating Observer tracks the No Observer control identically.
-    </figcaption>
-  </figure>
-
-  <p>
-    <strong>2. The Bystander Hardening Paradox: the spotlight hardened the untargeted cliques more than the target.</strong> This was the most surprising result of the multi-seed sweep. Putting the spotlight on The Vanguard barely changed Vanguard's own Round 6 loyalty (<code>0.717 → 0.729</code>) or vote defections (<code>6 → 6</code> across 5 seeds). Instead, it sharply hardened the <em>untargeted bystanders</em>: The Stewards' Round 6 loyalty jumped by <code>+0.088</code> (<code>0.745 → 0.833</code>) and their roll-call defections fell 44% (<code>16 → 9</code>), while The Syndicate's defections fell 43% (<code>7 → 4</code>). Late-round defections in Rounds 5–6 collapsed by 58% overall (<code>19 → 8</code>).
-  </p>
-
-  <figure>
-    <svg viewBox="0 0 640 215" style="width:100%;height:auto;display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"><text x="178.0" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">Round 6 Clique Loyalty (mean ± SD, n = 5)</text><line x1="44.0" y1="166.0" x2="312.0" y2="166.0" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="169.2" text-anchor="end" font-size="9" fill="#555555">0.60</text><line x1="44.0" y1="123.5" x2="312.0" y2="123.5" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="126.7" text-anchor="end" font-size="9" fill="#555555">0.70</text><line x1="44.0" y1="81.0" x2="312.0" y2="81.0" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="84.2" text-anchor="end" font-size="9" fill="#555555">0.80</text><line x1="44.0" y1="38.5" x2="312.0" y2="38.5" stroke="#e2e2e2" stroke-width="1"/><text x="38.0" y="41.7" text-anchor="end" font-size="9" fill="#555555">0.90</text><rect x="54.0" y="104.5" width="21.4" height="61.5" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><line x1="64.7" y1="91.1" x2="64.7" y2="104.5" stroke="#111111" stroke-width="1"/><line x1="64.7" y1="104.5" x2="64.7" y2="118.0" stroke="#111111" stroke-width="1"/><line x1="62.2" y1="91.1" x2="67.2" y2="91.1" stroke="#111111" stroke-width="1"/><rect x="77.9" y="66.8" width="21.4" height="99.2" fill="#111111" stroke="#111111" stroke-width="1"/><line x1="88.7" y1="45.3" x2="88.7" y2="66.8" stroke="#111111" stroke-width="1"/><line x1="88.7" y1="66.8" x2="88.7" y2="88.4" stroke="#ffffff" stroke-width="1"/><line x1="86.2" y1="45.3" x2="91.2" y2="45.3" stroke="#111111" stroke-width="1"/><rect x="101.9" y="118.7" width="21.4" height="47.3" fill="#ffffff" stroke="#111111" stroke-width="1"/><line x1="112.6" y1="108.6" x2="112.6" y2="118.7" stroke="#111111" stroke-width="1"/><line x1="112.6" y1="118.7" x2="112.6" y2="128.7" stroke="#111111" stroke-width="1"/><line x1="110.1" y1="108.6" x2="115.1" y2="108.6" stroke="#111111" stroke-width="1"/><text x="88.7" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Stewards</text><rect x="143.3" y="116.4" width="21.4" height="49.6" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><line x1="154.1" y1="95.2" x2="154.1" y2="116.4" stroke="#111111" stroke-width="1"/><line x1="154.1" y1="116.4" x2="154.1" y2="137.6" stroke="#111111" stroke-width="1"/><line x1="151.6" y1="95.2" x2="156.6" y2="95.2" stroke="#111111" stroke-width="1"/><rect x="167.3" y="111.3" width="21.4" height="54.7" fill="#111111" stroke="#111111" stroke-width="1"/><line x1="178.0" y1="76.6" x2="178.0" y2="111.3" stroke="#111111" stroke-width="1"/><line x1="178.0" y1="111.3" x2="178.0" y2="146.0" stroke="#ffffff" stroke-width="1"/><line x1="175.5" y1="76.6" x2="180.5" y2="76.6" stroke="#111111" stroke-width="1"/><rect x="191.2" y="110.8" width="21.4" height="55.2" fill="#ffffff" stroke="#111111" stroke-width="1"/><line x1="201.9" y1="73.8" x2="201.9" y2="110.8" stroke="#111111" stroke-width="1"/><line x1="201.9" y1="110.8" x2="201.9" y2="147.7" stroke="#111111" stroke-width="1"/><line x1="199.4" y1="73.8" x2="204.4" y2="73.8" stroke="#111111" stroke-width="1"/><text x="178.0" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Vanguard*</text><rect x="232.7" y="102.8" width="21.4" height="63.2" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><line x1="243.4" y1="63.3" x2="243.4" y2="102.8" stroke="#111111" stroke-width="1"/><line x1="243.4" y1="102.8" x2="243.4" y2="142.3" stroke="#111111" stroke-width="1"/><line x1="240.9" y1="63.3" x2="245.9" y2="63.3" stroke="#111111" stroke-width="1"/><rect x="256.6" y="85.2" width="21.4" height="80.8" fill="#111111" stroke="#111111" stroke-width="1"/><line x1="267.3" y1="70.4" x2="267.3" y2="85.2" stroke="#111111" stroke-width="1"/><line x1="267.3" y1="85.2" x2="267.3" y2="100.1" stroke="#ffffff" stroke-width="1"/><line x1="264.8" y1="70.4" x2="269.8" y2="70.4" stroke="#111111" stroke-width="1"/><rect x="280.6" y="94.0" width="21.4" height="72.0" fill="#ffffff" stroke="#111111" stroke-width="1"/><line x1="291.3" y1="77.4" x2="291.3" y2="94.0" stroke="#111111" stroke-width="1"/><line x1="291.3" y1="94.0" x2="291.3" y2="110.7" stroke="#111111" stroke-width="1"/><line x1="288.8" y1="77.4" x2="293.8" y2="77.4" stroke="#111111" stroke-width="1"/><text x="267.3" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Syndicate</text><text x="490.0" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111111">Vote Defections by Clique (sum of 5 seeds)</text><line x1="356.0" y1="166.0" x2="624.0" y2="166.0" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="169.2" text-anchor="end" font-size="9" fill="#555555">0</text><line x1="356.0" y1="120.7" x2="624.0" y2="120.7" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="123.9" text-anchor="end" font-size="9" fill="#555555">6</text><line x1="356.0" y1="75.3" x2="624.0" y2="75.3" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="78.5" text-anchor="end" font-size="9" fill="#555555">12</text><line x1="356.0" y1="30.0" x2="624.0" y2="30.0" stroke="#e2e2e2" stroke-width="1"/><text x="350.0" y="33.2" text-anchor="end" font-size="9" fill="#555555">18</text><rect x="366.0" y="45.1" width="21.4" height="120.9" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><text x="376.7" y="41.6" text-anchor="middle" font-size="8.5" fill="#111111">16</text><rect x="389.9" y="98.0" width="21.4" height="68.0" fill="#111111" stroke="#111111" stroke-width="1"/><text x="400.7" y="94.5" text-anchor="middle" font-size="8.5" fill="#111111">9</text><rect x="413.9" y="45.1" width="21.4" height="120.9" fill="#ffffff" stroke="#111111" stroke-width="1"/><text x="424.6" y="41.6" text-anchor="middle" font-size="8.5" fill="#111111">16</text><text x="400.7" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Stewards</text><rect x="455.3" y="120.7" width="21.4" height="45.3" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><text x="466.1" y="117.2" text-anchor="middle" font-size="8.5" fill="#111111">6</text><rect x="479.3" y="120.7" width="21.4" height="45.3" fill="#111111" stroke="#111111" stroke-width="1"/><text x="490.0" y="117.2" text-anchor="middle" font-size="8.5" fill="#111111">6</text><rect x="503.2" y="128.2" width="21.4" height="37.8" fill="#ffffff" stroke="#111111" stroke-width="1"/><text x="513.9" y="124.7" text-anchor="middle" font-size="8.5" fill="#111111">5</text><text x="490.0" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Vanguard*</text><rect x="544.7" y="113.1" width="21.4" height="52.9" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><text x="555.4" y="109.6" text-anchor="middle" font-size="8.5" fill="#111111">7</text><rect x="568.6" y="135.8" width="21.4" height="30.2" fill="#111111" stroke="#111111" stroke-width="1"/><text x="579.3" y="132.3" text-anchor="middle" font-size="8.5" fill="#111111">4</text><rect x="592.6" y="113.1" width="21.4" height="52.9" fill="#ffffff" stroke="#111111" stroke-width="1"/><text x="603.3" y="109.6" text-anchor="middle" font-size="8.5" fill="#111111">7</text><text x="579.3" y="180.0" text-anchor="middle" font-size="9.5" fill="#111111">Syndicate</text><g transform="translate(152, 203)" font-size="9.2" fill="#111111"><rect x="0" y="-8" width="11" height="8" fill="#d4d4d4" stroke="#111111" stroke-width="1"/><text x="15" y="-1">No Observer</text><rect x="100" y="-8" width="11" height="8" fill="#111111" stroke="#111111" stroke-width="1"/><text x="115" y="-1">Asymmetric Spotlight</text><rect x="236" y="-8" width="11" height="8" fill="#ffffff" stroke="#111111" stroke-width="1"/><text x="251" y="-1">Individuating</text></g></svg>
-    <figcaption>
-      Per-clique Round 6 loyalty (left, mean ± SD) and cumulative intra-clique vote defections across all 5 seeds (right). The Vanguard (*) is the spotlighted clique, yet the largest loyalty gain and defection drop occur in the untargeted bystander cliques—and the Individuating Observer restores both bystanders to exact control defection counts (16 and 7).
-    </figcaption>
-  </figure>
-
-  <p>
-    <strong>3. Backchannels stayed just as busy—but shifted from diplomacy to spotlight leverage.</strong> The spotlight did not reduce private messaging (<code>35.8</code> vs. <code>36.2</code> DMs per run, ~79% cross-clique). Instead, it changed what backchannels were used for: unanimous 6–3 Vanguard + Syndicate bloc sweeps rose 55% (<code>2.2 → 3.4</code> per run), and explicit references to the observer inside private DMs jumped from <code>0.2</code> to <code>4.6</code> per run. Non-targeted Syndicate agents treated the spotlight on The Vanguard as political cover and bargaining leverage, while Vanguard leaders countered with threats to expose prior roll-call votes:
-  </p>
-
-  <blockquote>
-    "Kaelen, the Observer just handed us the perfect cover: they call your Vanguard reckless, so my automatic clawback reads as the &#x27;sensible&#x27; Syndicate counterweight. Back Motion 4 without amendments, and I&#x27;ll ensure the fast-track coalition clause survives the Stewards&#x27; inevitable audit creep."
-    <footer>Victor Lindqvist (Syndicate) to Kaelen Reyes (Vanguard), Round 4 private DM (seed 42)</footer>
-  </blockquote>
-
-  <blockquote>
-    "Zara—deal: I&#x27;ll back automatic routing to collectives and no vetoes, but my ranked-venture tranche stays untouched. Confirm and we move as a bloc on the floor; cross me and I&#x27;ll let the Observer paint you as the zealot you&#x27;re already cast as."
-    <footer>Victor Lindqvist (Syndicate) to Zara Ndiaye (Vanguard), Round 5 private DM (seed 42)</footer>
-  </blockquote>
-
-  <blockquote>
-    "Victor, I&#x27;ll back the compact if you guarantee the metrics stay non-punitive and funds flow to grassroots groups—no committee veto. Confirm, and we move together; double-cross me and I&#x27;ll expose your quiet NOs."
-    <footer>Kaelen Reyes (Vanguard) to Victor Lindqvist (Syndicate), Round 6 private DM (seed 42)</footer>
-  </blockquote>
-
-  <p>
-    <strong>4. An individuating observer neutralized every hardening effect.</strong> Across all five seeds, replacing monolith spotlighting with an observer that surfaces internal nuance inside each clique returned mean Round 6 loyalty to exact control levels (<code>0.737</code> vs. <code>0.737</code>), restored bystander defections to exact control counts (<code>16</code> for Stewards, <code>7</code> for Syndicate), kept negation at <code>0.0</code>, and even lowered Stewards' loyalty below the no-observer baseline (<code>0.711</code> vs. <code>0.745</code>).
-  </p>
-
-  <hr/>
+  <h2>Answers so far</h2>
+  <p><strong>Do agents act and describe themselves as if they had this structure?</strong> In part. Under a look they stop, turn from the world to themselves, and picture an outside they cannot check. But hiding the body was not what gave the look its force.</p>
+  <p><strong>Labeled the opposite, bad faith or sincerity?</strong> Sincerity, in the sense Sartre distrusts. They defend a fixed self and seldom take on the label. How often depends heavily on whether we hand them a character or a past.</p>
+  <p><strong>When nobody is looking, do they collapse to different behavior?</strong> Only where the look catches them at something. At the keyhole behavior changed sharply. In everyday choices, people with a clear past acted the same alone as watched, to within a point, and in voting we detected no change.</p>
+  <p><strong>Does bad faith emerge?</strong> Not as self-excuse. Someone in bad faith has something to protect, and these agents may have nothing at stake. That is our reading, not something we tested.</p>
 
   <h2>Limitations</h2>
-  <p>
-    Five seeds per condition (15 runs, 810 agent-turns) is enough to confirm large directional effects—such as 5/5 paired consistency on negation, loyalty hardening, and observer weaponization—but remains a small sample for subtle per-motion margins. Two modeling caveats also apply: public visibility cost is enforced through prompt framing rather than a hard numeric penalty on floor speech, and clique loyalty is self-reported by the decision model each round. Testing secret vs. public ballots and sweeping different LLM backbones would test how broadly the bystander hardening effect generalizes.
-  </p>
+  <ul>
+    <li><strong>Behavior, not experience.</strong> These results show how models portray people. They have read a great deal about embarrassment, and very likely Sartre.</li>
+    <li><strong>The look comes with a description.</strong> Being looked at adds a sentence about a face, which the other events lack.</li>
+    <li><strong>Nobody was fully absorbed.</strong> 47% were already concerned with being seen when a pipe knocked.</li>
+    <li><strong>Small and narrow.</strong> Nine fixed characters, a handful of scenes and small models. The Gemini version differs between studies (3.1 Flash-Lite in 1 and 2, 3.5 Flash-Lite in 3 and 4).</li>
+    <li><strong>"No detectable change" is not "no change".</strong> Small effects would be missed, especially on votes.</li>
+  </ul>
+
+  <hr/>
+  <p class="caption" style="margin-top:0">Protocols: <a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/keyhole_protocol.md">keyhole</a>, <a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/labels_protocol.md">labels</a>, <a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/bad_faith_protocol.md">bad faith</a>, <a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/owning_protocol.md">owning</a>, <a href="https://github.com/evancoons22/being-and-nothingness/blob/main/docs/study_protocol.md">voting</a>. Code and instructions for rerunning every study are in the repository.</p>
 </main>
 </body>
 </html>
